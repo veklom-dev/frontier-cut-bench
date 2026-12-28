@@ -1,0 +1,1932 @@
+FrontierCutBench:BenchmarkingAIAgentsforProfessional
+VideoEditingandCreation
+QingleLiu†,∗,1,9,ChunyuLiu∗,1,9,WenyiLi∗,9,DeyaoHong∗,1,9,YongYan∗,1,9,KaichengYang3,6,9,KaituoFeng6,
+MingjuGao2,9,ZhengJiang1,9,YizheChi9,YoujieZheng1,9,ZhikaiWang5,JinxiLi4,ChengQian7,ShulinTian8,
+BingxiangHe1,XiangyangWang1,LangFeng8,SiqiZhong2,QiranLiu1,CalvinXiao‡,9,KaisenYang‡,1,9,
+Huan-angGao‡,1,9
+1THU, 2PKU, 3SJTU, 4ZJU, 5SUSTech, 6CUHK, 7UIUC, 8NTU, 9Einsia.AI
+∗EqualContribution †ProjectLead ‡CorrespondingAuthors
+Real-worldvideoproductionrequiresanagenttoclosetheentireloop: comprehendrawmultimodal footage,
+plancuts, invokecodeoreditingtools,andrenderafinishedvideo.Existingbenchmarks,however, isolate
+visualsubtasks,short-clipdiffusionedits,ortext-onlyproxies.WeintroduceFrontierCutBench,anend-to-end
+benchmarkof225real-worldtasksacross9categoriesspanningeverydaypost-productiononshort-to-long
+audiovisual footagealongsidefrontierCode2Videoandprogrammaticcreation,witheditableprojectdelivery
+andananalyzableevaluationprotocol. Tasksareorganizedintothreetiersofground-truthdeterminacy:
+Deterministictasksgradedprogrammaticallyagainstexacttargets(L1),Reference-Guidedtaskscombining
+referencecheckswithindependentdefectdeduction(L2),andOpen-Endedtasksevaluatedthroughevidence
+groundedrubricscalibratedtohumanjudgment(L3).Across13evaluatedagents,nosystemreaches60/100
+overall.Manus2.0ranksfirstoverall, followedcloselybyGPT-6.3-astraandGemini4Neonintheleading
+tier,withclearspecializationacrosscreativenarrativeediting(Manus2.0),exactrestorationandCode2Video
+synthesis(GPT-6.3-astra), andbalancedcross-tierexecution(Gemini 4Neon). Acrossthevastmajority
+of evaluatedagents,programmaticvideocreationconsistentlyoutpaces real-footagepost-productionand
+long-horizoncutting,revealingfine-grainedspatiotemporalprecisionandsustainednarrativecontrolasthe
+decisivebottlenecksahead.
+Date:December17,2026
+Homepage:https://lab.einsia.ai/frontiercutbench
+Correspondence:nana@einsia.ai
+FinalCutBench
+Benchmarking Autonomous Agents for End-to-End Video Editing
+L1Deterministic L2Reference-Guided
+L3Open-Ended
+Full game
+T01
+T02
+T03
+Distorted Restored
+Reference Replica
+T04
+6–8 min
+T05
+T06 Clips
+CAM A CAM B CAM C
+T07
+T08 2–3 h 90–180 s
+Wild Animal
+Detection
+Deer T09
+Paper Explainer
+L1
+90
+T03 · 30
+Video
+Restoration
+T02 · 30
+Human
+Matting
+T01 · 30
+Event
+Extraction L2
+90
+T04 · 30
+Motion
+Replication T05 · 30
+Interview
+Fine Cut
+T06 · 30
+Music-Beat
+Editing
+L3
+45
+T07 · 15
+Multi-Cam
+Directing
+T08 · 15
+Long-Form
+Summary T09 · 15
+Document
+to Video
+225
+Tasks
+9 categories
+FrontierCutBench
+Benchmarking AI Agents for Professional Video Editing and Creation
+P01
+P02
+P03
+P04 P05
+P06
+P07
+P08
+P09
+P03 ∙ 30
+P02 ∙ 30
+P01 ∙ 30
+P04 ∙ 30
+P05 ∙ 30
+P06 ∙ 30
+P07 ∙ 15
+P08 ∙ 15
+P09 ∙ 15
+Full game
+Reference Replica 6–8 min
+Clips
+CAM A CAM B CAM C
+45–180 m 1.5–10 m
+Leaderboard Overall (0‐100)
+Manus 2.0 56.82
+GPT‐6.3‐astra 56.79
+Gemini 4 Neon 55.87
+GPT‐6.2‐astra 48.41
+Claude Opus 5.5 47.14
+GPT‐6.2‐sol 46.92
+GLM‐5.4 40.49
+Kimi‐K3.1‐Pro 40.45
+Qwen4‐Max 39.57
+DeepSeek‐v4.1‐Flash 38.24
+Hunyuan‐4 32.69
+ChatCut 32.48
+CapCut EditPilot 4.03
+Figure1FrontierCutBenchspans225end-to-endtasksacrossninecategoriesandthreeground-truthdeterminacytiers
+(left),pairedwiththeoverall leaderboardacross13evaluatedautonomousagents(right,9-categorymacro-average,
+0–100).
+1 Introduction
+Videoeditingisoneofthemostdemandingmultimodalworkflowsincreativeproduction.Turningrawcamera
+feeds,hour-long interviews,musictracks, or technicaldocuments intoafinishedfilmrequiresseamlessly
+1
+arXiv:2612.29424v1  [cs.AI]  17 Dec 2026
+uniting long-video comprehension [15, 64, 69], fine-grained audiovisual perception [51, 52, 77], programmatic
+synthesis [7, 59], and iterative tool execution [66, 78]. Recently, autonomous agents (including frontier coding
+and multimodal agents [40, 67, 74] as well as dedicated video-editing assistants [61, 73, 75]) have begun
+operating directly over raw media, invoking video processing libraries, rendering engines, or editing software
+to produce finished cuts. Yet a central question remains unanswered: how capable are frontier agents at
+end-to-end video editing and creation?
+Existing benchmarks provide only a fragmented view. First, general video understanding benchmarks evaluate
+comprehension rather than creation: temporal grounding [1, 32, 76], shot analysis [21, 24, 84], and long-video
+question answering [15, 33, 82] score predicted timestamps or text answers without requiring a rendered
+video deliverable. Second, existing video editing benchmarks largely target short, single-clip pixel or style
+modifications by diffusion models [27, 34, 41, 71], or focus narrowly on editing technique recognition [12], rather
+than multi-step production over long footage with synchronized audio. Third, recent programmatic video
+benchmarks [7, 9, 45, 85] evaluate code-driven graphics or slide generation in isolation from footage-based
+editing. Consequently, no unified benchmark tests whether an agent can navigate the full spectrum of
+real-world editing workflows, combining long-video understanding, coding, multimodal processing, and tool
+calling, within a single analyzable evaluation protocol.
+We introduce FrontierCutBench, a comprehensive end-to-end benchmark of 225 real-world tasks spanning
+9 categories designed around three core pillars. First, it covers the breadth of everyday and professional
+video editing workflows: highlight extraction, dynamic human matting, local fault restoration, interview
+fine cutting, music-beat editing, multi-camera directing, and long-form summarization. Second, beyond
+traditional footage cutting, it incorporates frontier Code2Video and programmatic video generation tasks,
+namely editable motion-graphics replication and document-to-video creation, directly probing an agent’s
+capacity for controllable visual synthesis. Third, it evaluates every task end to end from raw multimodal inputs
+to finished video deliverables, coupling long-video understanding, code execution, multimodal perception, and
+tool orchestration under a transparent, analyzable protocol.
+Because video editing spans tasks with fundamentally different degrees of specification, we organize Frontier
+CutBench into three tiers of ground-truth determinacy:
+• L1·Deterministic (90 tasks). Tasks with a unique, exact ground truth (event extraction, human matting,
+and video restoration), measured objectively against verified targets.
+• L2· Reference-Guided (90 tasks). Tasks that permit valid creative variation while anchored to partial
+references (motion-graphics replication, interview fine cutting, and music-beat editing), evaluated via
+reference checks and independent defect deductions.
+• L3 · Open-Ended (45 tasks). Creative production tasks with no single canonical cut (multi-camera
+directing, long-form summarization, and document-to-video creation), evaluated through task-specific
+rubrics grounded in source evidence and validated against human judgment.
+Evaluating 13 frontier agents on FrontierCutBench reveals three key findings. First, end-to-end video
+production remains highly challenging: no system reaches 60/100 overall, and seven of the thirteen score below
+41/100. Manus 2.0 ranks first overall (56.82), followed closely by GPT-6.3-astra (56.79) and Gemini 4 Neon
+(55.87), forming a leading tier 7.5 points ahead of fourth-place GPT-6.2-astra with clear specialization:
+Manus 2.0 leads creative and narrative editing (L2/L3), GPT-6.3-astra dominates exact restoration and
+motion replication (L1/P04), and Gemini 4 Neon delivers balanced cross-tier performance while losing ground
+to execution timeouts on 12 tasks. Second, agent proficiency is sharply uneven across tasks: frontier systems
+excel at programmatic synthesis (up to 94.61 on motion replication and 63.87 on document-to-video), yet
+struggle on perception-heavy exact tasks such as event extraction (peaking at 37.51) and dynamic human
+matting (peaking at 48.41, with median 3px boundary IoU at 0.495 vs. 0.922 body IoU). Third, post-execution
+score loss is driven mainly by signal/collateral defects (75.8% of applicable runs), temporal boundary errors
+(65.4%), and narrative omissions (52.9%), while on the API score–cost Pareto frontier, Gemini 4 Neon
+($5.43/task) and Claude Opus 5.5 ($2.96/task) offer strong cost efficiency.
+Our main contributions are threefold:
+2
+• A comprehensive end-to-end benchmark for real-world video editing and creation. Frontier
+CutBench brings 225 tasks across 9 categories, covering everyday cutting workflows alongside frontier
+Code2Video and programmatic generation tasks, into a unified benchmark spanning Deterministic (L1),
+Reference-Guided (L2), and Open-Ended (L3) tiers.
+• Ananalyzable, determinacy-matched evaluation protocol. We pair objective programmatic metrics
+(L1), reference-anchored defect deductions (L2), and evidence-grounded editorial rubrics (L3) to score
+finished video deliverables rigorously across the full spectrum of verifiability, validated through human
+ranking alignment.
+• Systematic empirical diagnosis of frontier video agents. Across 13 evaluated systems, we dissect
+performance by task category, orthogonal capability dimension, cost efficiency, and root-cause failure
+modes, identifying precise multimodal grounding and long-horizon editorial control as the primary frontiers
+for future agents.
+2 FrontierCutBench
+2.1 Task Formulation
+FrontierCutBench formulates end-to-end video editing and creation as an integrated, closed-loop workflow
+mirroring a human editor: comprehending raw multimodal inputs, planning editorial decisions, executing
+code or editing tools, and verifying rendered deliverables (Figure 2).
+Input. Each task presents the agent with an isolated input package x = (d,M,a0), where d is a natural
+language brief specifying editorial objectives and deliverable constraints, M is a read-only collection of raw
+multimodal source media (long-form video, multi-camera streams, synchronized audio or music tracks, or
+source documents), and a0 denotes optional reference media or graphic components. All verifier-side ground
+truth, reference transcripts, beat annotations, and evaluation rubrics are strictly withheld from the agent
+environment.
+Output. Operating inside an independent agent workspace, a system A maps the task input x to a finished
+submission y = A(x). Every task requires a standalone, fully decodable video file satisfying the brief’s editorial,
+temporal, and audio requirements, along with any task-specified auxiliary project artifacts. Because the
+interface constrains only inputs and deliverables, agents are free to combine long-video inspection, computer
+vision models, signal-processing scripts, programmatic rendering engines, or native editing tools.
+2.2 Benchmark Construction
+2.2.1 Data Sources
+To evaluate editing under realistic production conditions rather than short synthetic clips, FrontierCutBench
+draws from diverse real-world and author-constructed multimodal media spanning long-form multi-domain
+recordings, synchronized multi-camera corpora [2, 11], unedited interviews and documentaries, open-access
+scientific publications, structured creative briefs, and original instrumental music tracks. Across categories,
+source footage spans wide variation in duration, visual composition, motion complexity, language, and audio
+structure, while keeping clips derived from the same recording or event grouped to prevent leakage. Benchmark
+code is released under Apache-2.0, while source media assets retain their respective original licenses and
+copyrights; access to the full dataset is gated exclusively for non-commercial research evaluation, with prompt
+removal upon rightsholder request (Appendix B).
+2.2.2 Benchmark Composition
+FrontierCutBench organizes 225 tasks across 9 categories along a three-tier spectrum of ground-truth determi
+nacy (Table 1), bridging everyday footage editing with frontier Code2Video and programmatic generation
+tasks:
+3
+1. Multimodal Input
+Editorial Brief
+Long & Multi-Cam Video
+Audio & Music Tracks
+PDF / SVG / Reference
+L1
+P01 Event Extraction
+L2
+2. Autonomous Agent Loop
+Perceive
+Video / Audio / Docs
+Verify
+Render & Inspect
+Plan
+Editorial Decisions
+Iterative Loop
+Execute
+Code / Tools / NLE
+3. Deliverables
+Final Video
+Editable Project
+Code / Layers
+Nine Real-World Video Editing & Creation Tasks  (225 Tasks Across Three Determinacy Tiers)
+L1
+(30)
+L1
+L2
+4. Tiered Evaluation
+L1 Exact GT Metrics
+L2 Ref + Deductions
+L3 Grounded Rubrics
+Score (0-100)
+Code2Video
+L2
+P02 Human Matting
+L3
+(30)
+P03 Video Restoration
+(30)
+L3
+P06 Music-Beat Editing
+P04 Motion Replication
+L3
+(30)
+Code2Video
+P05 Interview Fine Cut
+3 Determinacy Tiers
+(30)
+225 Total
+L1 Deterministic
+L2 Ref-Guided
+L3 Open-Ended
+(30)
+P07 Multi-Cam Directing
+(15)
+P08 Long-Form Summary
+(15)
+P09 Document-to-Video
+(15)
+ALL Benchmark Summary
+90 (40%)
+90 (40%)
+45 (20%)
+(225)
+Figure 2 Overview of the FrontierCutBench workflow and task suite. Top: end-to-end execution loop from multimodal
+task inputs through an autonomous agent’s perceive–plan–execute–verify cycle to finished video deliverables and tiered
+independent evaluation. Bottom: 225 tasks organized into 9 categories across three ground-truth determinacy tiers (L1
+Deterministic, L2 Reference-Guided, and L3 Open-Ended), encompassing both everyday video editing and frontier
+Code2Video / generation tasks.
+• L1 · Deterministic (90 tasks). Tasks admitting an exact, unique reference target: extracting multi
+phase events from long footage while excluding replays (P01), isolating a moving subject from complex
+backgrounds and handheld props onto chroma green (P02), and blindly locating and repairing multiple
+localized spatial and temporal corruptions without degrading clean frames or audio (P03).
+• L2· Reference-Guided (90 tasks). Tasks permitting valid editorial choices while anchored to partial
+ground truth: rebuilding a reference motion-graphics video from decomposed components into an editable
+programmatic project (P04), cutting long unedited interviews around three target topics with clean
+question cards (P05), and editing raw footage to match beats, phrases, and rests of a complete music
+track (P06).
+• L3· Open-Ended (45 tasks). Creative production tasks with no single canonical cut: directing synchro
+nized multi-camera coverage (P07), distilling hour-long films, documentaries, or lectures into faithful
+narrative summaries (P08), and generating structured visual explainer videos directly from scientific
+papers or product briefs (P09).
+2.2.3 Ground Truth and Rubric Annotation
+Because each category differs in supervision structure, we construct verifier-side ground truth and rubrics
+using tailored pipelines matched to the nature of each task:
+• P01 (Human event-ledger annotation). Annotators mark exact onset, core action, and outcome
+timestamps for every qualifying event across the full source video, explicitly distinguishing live occurrences
+from broadcast replays and near-miss distractors.
+• P02 (Model-assisted matting with human audit). High-resolution foreground masks are extracted
+with SAM 2.1 [52] initialized from verified subject boxes, followed by targeted edge, occlusion, and
+prop-separation audits across sampled keyframes.
+4
+Table 1 FrontierCutBench composition across three ground-truth determinacy tiers and 9 task categories (225 tasks
+total).
+Task category
+Tasks Input media
+Editorial objective
+L1 · Deterministic (90 tasks)
+P01 Event Extraction
+P02 Human Matting
+P03 Video Restoration
+30 Long video + event spec
+30 Dynamic human video
+30 Locally damaged video
+Locate all true target events (setup, action,
+outcome) with original audio; exclude replays.
+Isolate the target person onto pure chroma
+green, removing background, props, and
+overlays.
+Detect and repair mixed spatial/temporal
+faults with zero harm to healthy frames or
+audio.
+L2 · Reference-Guided (90 tasks)
+P04 Motion Replication
+30 Reference clip + assets
+P05 Interview Fine Cut
+P06 Music-Beat Editing
+30 Long interview + 3 topics
+Reconstruct layout, typography, motion, and
+transitions as an independent editable project.
+Cut a structured highlight with question
+cards, keeping required claims, qualifiers, and
+original voice.
+30 Raw clip pool + music WAV Edit footage to the intact music track,
+aligning cuts and in-shot motion to beats and
+phrases.
+L3 · Open-Ended (45 tasks)
+P07 Multi-Cam Directing
+P08 Long-Form Summary
+P09 Document-to-Video
+15 3–5 cameras + program audio Direct motivated camera switches
+synchronized to continuous program audio
+without time jumps.
+15 Feature film / doc / lecture
+15 Research PDF or ad brief
+Condense hour-long footage into a faithful
+narrative arc preserving causal links and
+qualifiers.
+Author a self-contained visual explainer
+conveying accurate methods, data, or product
+usage.
+• P03 (Controlled multi-fault synthesis). Clean master videos are programmatically corrupted over
+localized, non-overlapping intervals spanning five reversible fault families (color shifts, geometric distortion,
+orientation flips, frame-order swaps, and cadence glitches), yielding exact frame- and pixel-aligned ground
+truth while preserving bit-exact audio and clean regions.
+• P04(Native programmatic ground truth). Each task originates from a parameterized motion-graphics
+reference project with decomposed graphic assets and exact scene, text, and timing specifications, providing
+naturally paired visual and structural ground truth.
+• P05(ASR-assisted transcript and claim grounding). Word-level transcripts generated via Whisper [51]
+anchor audio-verified three-chapter claim checklists, speaker identities, and redundancy/filler boundaries.
+• P06 (Multi-expert musical beat annotation). Multiple annotators with musical training independently
+mark mandatory beat cuts, structural phrases, and intentional rests along each track’s audio waveform;
+annotations are reconciled into consensus rhythmic cues.
+• P07–P09 (Editorial rubrics and source checklists). Without a single canonical edit, L3 tasks are
+accompanied by task-specific editorial rubrics, synchronized multi-camera timelines and speaker intervals
+(P07), source-grounded narrative claim ledgers (P08), and document-linked factual checklists (P09).
+2.3 Evaluation
+FrontierCutBench evaluates every deliverable on a unified 0–100 scale under strict production standards
+requiring complete, faithful, and artifact-free execution. All submissions first pass automated decoding and
+5
+task-integrity checks (e.g., stream validity, editable-project verification for P04, and intact music alignment for
+P06), denoted by an indicator Igate ∈ {0,1}. Beyond these gates, each determinacy tier maps its measurements
+to [0,100] through a concise, interpretable scoring formulation (more specific category-level formulations
+appear in Appendix A).
+L1: Programmatic Exact-GT Mapping (P01–P03). All L1 categories are graded deterministically in
+code without multimodal LLM judges:
+SP01 = 100· ¯cevent · Pfocus · Aorig,
+SP02 = 100·Gmask
+(︁IoUsubj, IoUedge
+)︁ · Qmatte,
+SP03 = 100·Gnet ·Aaudio · Pclean.
+(1)
+(2)
+(3)
+In Eq. 1, ¯cevent ∈ [0,1] averages complete setup–action–outcome coverage across all target events, Pfocus ∈ [0,1]
+rewards concise focus on live events while penalizing extraneous footage or replays, and Aorig ∈ [0,1] verifies
+original synchronized audio. In Eq. 2, Gmask ∈ [0,1] jointly enforces whole-body and fine-boundary matting
+overlap, coupled with rendering quality Qmatte ∈ [0,1] covering temporal stability, foreground color fidelity,
+and chroma purity. In Eq. 3, Gnet ∈ [0,1] aggregates net error reduction across injected fault families,
+Aaudio ∈ [0,1] measures audio preservation, and Pclean ∈ (0,1] penalizes collateral degradation on healthy
+frames.
+L2: Reference-Anchored Defect Deduction (P04–P06). To accommodate valid creative variation
+while penalizing concrete craft flaws, L2 couples objective reference alignment Mref ∈ [0,1] with severity
+weighted deductions ∆def over independent, timestamped audiovisual and duration defects identified by a
+blinded multimodal judge:
+SL2 = Igate · ΦL2
+(︁Mref, ∆def
+)︁ ∈ [0,100],
+(4)
+where ΦL2 integrates reference fidelity (layout and motion alignment in P04, cross-chapter claim coverage
+in P05, and intact music alignment in P06) with the post-deduction craft quality (category formulations in
+Appendix A).
+L3: Grounded Rubric Scoring and Technical Deductions (P07–P09). For open-ended creative tasks,
+evaluation combines objective signal checks Msig (audio integrity, A/V synchronization, and camera-trace
+speaker visibility) with blinded, evidence-anchored rubric ratings r on a standardized six-level scale, minus
+independent technical and duration penalties ∆tech:
+SL3 = Igate · clip[0,100]
+(︁100 · R(r,Msig) − ∆tech
+)︁,
+(5)
+where R(r,Msig) ∈ [0,1] aggregates core editorial criteria (directing motivation and continuity in P07, source
+corroborated narrative clarity and faithfulness in P08, and factual accuracy, demonstration quality, and visual
+readability in P09).
+Overall Score. Category scores SPk 
+average all tasks within category Pk, and level means SL1,SL2,SL3
+average their three constituent categories. Because L1 and L2 contain 30 tasks per category whereas open
+ended L3 contains 15, we compute the overall benchmark score as the macro-average across all 9 categories,
+equivalently the unweighted mean of the three determinacy levels:
+Soverall = 1
+9 
+9
+∑︂
+k=1
+SPk 
+= 1
+3
+(︁SL1 +SL2 +SL3
+)︁,
+(6)
+ensuring that open-ended creative production carries equal weight alongside deterministic and reference-guided
+editing rather than being under-weighted by task count.
+6
+3 Experiments
+3.1 ExperimentalSetting
+Weevaluate13autonomousagentsacrossall225tasks, spanningtencodingandmultimodalCLIagents
+(Codex:GPT-6.3-astra,GPT-6.2-astra,GPT-6.2-sol;Antigravity:Gemini4Neon;ClaudeCode: Claude
+Opus5.5;ZCode:GLM-5.4;DeepSeekHarness(DSH):DeepSeek-v4.1-Flash;KimiCLI:Kimi-K3.1-Pro;Qwen
+Code:Qwen4-Max;andCodeBuddy:Hunyuan-4)alongsidethreecommercialnativeapplications(Manus2.0,
+ChatCut,andCapCutEditPilot). Everycodingmodel runsat itshighestsupportedreasoningeffort
+(max,orxhighforGemini4NeoninAntigravity),exceptClaudeOpus5.5,whichrunsathigheffortacross
+alltasksbecausemaxeffortincursexcessivereasoninglatencyandfrequenttasktimeouts.Allsystemsreceive
+identicalpublicbriefsandread-onlysourcemedia; taskswithexplicitrefusal, executionfailure, timeout,
+ormissing/invaliddeliverablesarescored0. Full runtimesettings, judge independencechecks, andcost
+accountingappearinAppendixC.
+Everysubmittedvideopassesautomatedstreamandfull-decodeverificationprior tograding. L1tasks
+(P01–P03)areevaluateddeterministicallywithoutanyVLM,whileL2andL3tasks(P04–P09)combine
+programmaticcheckswithblindedaudiovisual judgingbyGemini4Neonatmediumthinkingeffort,with
+systemidentitiesstrippedacrossallpromptsandmediacontainers. Notably,onpurelyprogrammaticL1
+taskswherenoVLMjudgeparticipates,Gemini4Neonalreadyrankssecond(49.57),matchingitsL2/L3tier
+standingandindicatingnoanomalousjudgeself-preference(AppendixC.1).
+Table2Performanceof13autonomousagentsacrossall225FrontierCutBenchtasks(0–100,↑),rankedbyOverall
+9-categorymacro-average(Eq.6). Boldandunderlinedentriesmarkthebestandsecond-bestscorespercolumn;
+shadedrowshighlighttheleadingtier.Codingmodelsrunathighestreasoningeffort(max;xhighforGemini4Neon),
+exceptClaudeOpus5.5athigheffort toavoidthinking-time timeouts. Taskswithexplicit refusal, timeout, or
+missing/invaliddeliverablesarescored0.P01:EventExtraction;P02:HumanMatting;P03:VideoRestoration;P04:
+MotionReplication;P05: InterviewFineCut;P06:Music-BeatEditing;P07:Multi-CamDirecting;P08:Long-Form
+Summary;P09:Document-to-Video.
+Model Overall L1:Deterministic L2:Ref-Guided L3:Open-Ended
+P01 P02 P03 P04 P05 P06 P07 P08 P09
+Manus2.0NativeApp 56.82 37.51 47.04 61.58 86.49 57.25 52.05 54.84 52.18 62.41
+GPT-6.3-astraCodex 56.79 33.95 48.41 73.47 94.61 49.98 47.22 51.08 49.02 63.38
+Gemini4NeonAntigravity 55.87 35.60 47.41 65.70 86.79 55.69 49.46 51.74 47.62 62.82
+GPT-6.2-astraCodex 48.41 32.37 37.44 50.15 64.37 40.81 51.09 49.69 48.06 61.68
+ClaudeOpus5.5ClaudeCode 47.14 26.88 40.42 38.95 84.77 35.41 46.69 49.83 42.09 59.20
+GPT-6.2-solCodex 46.92 33.16 38.25 35.99 66.19 37.91 49.80 50.22 46.91 63.87
+GLM-5.4ZCode 40.49 16.05 42.81 25.06 74.01 28.62 41.39 47.42 34.73 54.28
+Kimi-K3.1-ProKimiCLI 40.45 24.01 38.53 23.81 76.23 25.39 36.67 50.68 31.04 57.69
+Qwen4-MaxQwenCode 39.57 20.33 37.15 22.77 73.97 27.34 41.51 44.33 31.73 56.96
+DeepSeek-v4.1-FlashDSH 38.24 15.78 40.36 20.12 67.93 24.30 41.12 40.65 33.39 60.54
+Hunyuan-4CodeBuddy 32.69 12.67 25.91 17.10 71.36 21.34 35.05 39.44 27.48 43.85
+ChatCutNativeApp 32.48 13.98 17.68 18.99 60.94 23.24 45.26 40.52 20.13 51.58
+CapCutEditPilotNativeApp 4.03 3.25 0.00 0.81 0.00 2.64 0.00 12.83 16.78 0.00
+3.2 OverallPerformance
+End-to-endvideoeditingleavessubstantialheadroomevenfor frontieragents. Table2and
+Figure1summarizeperformanceacrossall225tasks.Noevaluatedsystemreaches60/100overall,andseven
+7
+of the thirteen configurations score below 41/100. At the top, Manus 2.0 ranks first overall (56.82), followed
+closely by GPT-6.3-astra (56.79) and Gemini 4 Neon (55.87). Together, this leading tier opens a 7.5-point
+margin over the second tier of GPT-6.2-astra (48.41), Claude Opus 5.5 (47.14), and GPT-6.2-sol (46.92),
+followed by a mid-tier cluster of GLM-5.4 (40.49), Kimi-K3.1-Pro (40.45), Qwen4-Max (39.57), and DeepSeek
+v4.1-Flash (38.24), then Hunyuan-4 (32.69) and ChatCut (32.48). CapCut EditPilot scores 4.03 overall due
+to frequent refusals and missing deliverables on tasks outside built-in templates. Within-task dispersion
+remains wide across every category (mean within-task SD 15.09–28.00 across all 13 systems), confirming
+strong discriminative power (full tier breakdowns and uncertainty intervals appear in Appendix C.2).
+Frontier leaders diverge cleanly between creative craft, exact execution, and cross-tier balance.
+Within this leading tier, the top three agents achieve their scores through distinct profiles (Table 2 and
+Figure 3). Manus 2.0 excels in creative, narrative, and rhythm-driven editing, leading L2 (65.26) and
+L3 (56.48) while taking first place in five of nine categories: P01 Event Extraction (37.51), P05 Interview
+Fine Cut (57.25), P06 Music-Beat Editing (52.05), P07 Multi-Cam Directing (54.84), and P08 Long-Form
+Summary (52.18). GPT-6.3-astra excels in exact signal processing and programmatic execution, leading
+L1 (51.94), taking first place in P02 Human Matting (48.41), dominating P03 Video Restoration (73.47
+vs. Manus 2.0’s 61.58, +11.89), and achieving 94.61 on P04 Motion Replication (+8.12 over Manus 2.0).
+Gemini 4 Neon is the most balanced all-rounder, placing second in six of nine categories (P01–P05 and
+P07) while incurring 12 timeouts or execution errors under the fixed runtime budget (scored 0). Meanwhile,
+GPT-6.2-sol claims the narrow top spot on P09 Document-to-Video (63.87), underscoring that no single
+system dominates every editorial modality.
+Takeaway 1: Frontier agents plateau below 60/100 overall; Manus 2.0 takes first place, closely joined in the leading
+execution, and cross-tier balance.
+tier by GPT-6.3-astra and Gemini 4 Neon through distinct strengths in creative editing, exact programmatic
+3.3 Model Capabilities across Tasks
+Figure 3 plots each system’s 9-category performance profile against the 13-system cross-model mean, exposing
+task-level strengths and failure patterns that overall averages obscure.
+Exact-ground-truth L1 tasks remain a primary bottleneck. When scoring enforces exact temporal
+boundaries or pixel precision, every system suffers steep drops (cross-system means: 23.50 on P01, 35.49 on
+P02, and 34.96 on P03). P01 Event Extraction peaks at only 37.51 (Manus 2.0, followed by Gemini 4 Neon
+at 35.60): agents achieve solid event recall (median 0.884) yet lose heavily on setup–action–outcome phase
+completeness (median 0.679) and focus precision (median 0.555) by truncating setups or retaining broadcast
+replays. P02 Human Matting peaks at 48.41 (GPT-6.3-astra, followed by Gemini 4 Neon at 47.41): agents
+isolate coarse silhouettes well (median body IoU 0.922) but struggle at fine 3px boundaries (median boundary
+IoU 0.495) and inter-frame stability (median 0.865). On P03 Video Restoration, only GPT-6.3-astra (73.47),
+Gemini 4 Neon (65.70), Manus 2.0 (61.58), and GPT-6.2-astra (50.15) reliably detect and repair mixed faults
+without collateral damage to healthy frames, while most remaining systems fall below 39.
+Frontier Code2Video and generation tasks reveal strong programmatic potential. P04 Motion
+Replication achieves the highest scores across the benchmark (cross-system mean 69.82), led by GPT-6.3-astra
+(94.61), Gemini 4 Neon (86.79), Manus 2.0 (86.49), and Claude Opus 5.5 (84.77), with eight additional agents
+exceeding 60/100 via executable HTML/SVG/CSS rendering and visual self-checks. On P09 Document
+to-Video, the top six systems cluster tightly around 60.5–63.9 (GPT-6.2-sol 63.87, GPT-6.3-astra 63.38,
+Gemini 4 Neon 62.82, Manus 2.0 62.41, GPT-6.2-astra 61.68, DeepSeek-v4.1-Flash 60.54). Even so, motion
+timing fidelity in P04 (median dynamic fidelity 0.688 vs. visual fidelity 0.866) and factual completeness in P09
+still separate polished programmatic animations from brittle slide decks.
+Long-horizon audiovisual editing tests sustained editorial control. Across P05 Interview Fine Cut
+(mean 33.07), P06 Music-Beat Editing (41.33), P07 Multi-Cam Directing (44.87), and P08 Long-Form Summary
+(37.01), performance scales closely with sustained long-context editorial planning. On P05, Manus 2.0 (57.25)
+8
+Per‐System Category Profiles across P01‐P09 (0‐100 scale, ordered by Overall score)
+System mean
+13‐system mean
+#1 Manus 2.0
+P09
+P08
+P07
+56.82
+P01
+P06
+P02
+P05
+P03
+P04
+#6 GPT‐6.2‐sol
+P09
+P08
+P07
+P06
+#10 DeepSeek‐v4.1‐Flash
+P09
+P08
+#2 GPT‐6.3‐astra
+P09
+P08
+P07
+P01
+P02
+P06
+46.92
+P03
+P04
+P05
+P01
+38.24
+56.79
+P01
+P02
+P05
+#7 GLM‐5.4
+P03
+P04
+P09
+P08
+P07
+#3 Gemini 4 Neon
+P09
+P08
+P07
+P01
+P02
+P06
+40.49
+P03
+55.87
+P01
+P02
+P05
+P03
+P04
+#8 Kimi‐K3.1‐Pro
+P09
+#4 GPT‐6.2‐astra
+P09
+P08
+P07
+P06
+48.41
+P01
+P02
+P03
+#5 Claude Opus 5.5
+P09
+P01
+47.14
+P02
+P08
+P07
+P04
+P05
+40.45
+P01
+P08
+P07
+P04
+P06
+#11 Hunyuan‐4
+P05
+32.69
+#12 ChatCut
+P06
+P02
+P05
+P03
+P04
+32.48
+#9 Qwen4‐Max
+P08
+P09
+P07
+#13 CapCut EditPilot
+P01
+P01
+P09
+P02
+P07
+P06
+P05
+P08
+P03
+P04
+P07
+P06
+P09
+P02
+P05
+P08
+P03
+P04
+P07
+P06
+P09
+P02
+P05
+P08
+P03
+P04
+P07
+P01
+P06
+P06
+P01
+P02
+P05
+P05
+P02
+P06
+39.57
+P03
+P04
+4.03
+P03
+P04
+P05
+P03
+P04
+Figure 3 Task-category profiles across P01–P09 in overall-score order for all 13 systems. Solid polygons indicate each
+system’s category means; dashed contours show the 13-system cross-model mean (shared 0–100 scale).
+and Gemini 4 Neon (55.69) pull ahead of GPT-6.3-astra (49.98) and mid-tier systems (24.30–35.41) by
+preserving all three required chapters instead of dropping weaker segments (median weakest-chapter coverage
+is 0.500). On P06, Manus 2.0 (52.05) and GPT-6.2-astra (51.09) edge GPT-6.2-sol (49.80) and Gemini 4 Neon
+(49.46), showing that musical beat alignment demands sustained rhythmic pacing beyond standard scripting.
+On L3 directing and summarization (P07–P08), Manus 2.0 leads both categories (54.84 and 52.18), while
+mid-tier systems plateau near 31–35 on hour-long P08 summarization due to narrative omissions and weakened
+causal continuity.
+Takeaway 2: Across the vast majority of evaluated agents (12 of 13, all except template-bound CapCut EditPilot),
+programmatic video creation (P04, P09) consistently outperforms both exact real-footage post-production (P01
+P03) and long-horizon narrative editing (P05, P08).
+3.4 Capability Dimensions and Defect Analysis
+To diagnose bottlenecks beyond individual categories, we project subdimension metrics onto three orthogonal
+capability dimensions normalized to [0,100]: Signal & Visual Fidelity (Ssig), aggregating matting accuracy
+(P02), restoration and clean-region protection (P03), foreground motion-graphics fidelity (P04), and visual
+readability (P09); Temporal & Audiovisual Alignment (Stemp), aggregating event phase completeness
+and original audio (P01), matting temporal stability (P02), motion dynamics (P04), beat synchronization
+(P06), and multi-camera clock/A/V sync (P07); and Editorial & Narrative Fulfillment (Stask), aggregating
+focused event precision (P01), thematic chapter coverage (P05), speaker visibility (P07), source-corroborated
+summarization (P08), and factual visual explanation (P09). Figure 4 summarizes these profiles by tier.
+Programmatic precision and visual self-checks drive signal fidelity (Ssig). GPT-6.3-astra leads
+Ssig on every tier (L1 79.37, L2 96.09, L3 93.56; mean 89.67), ahead of Gemini 4 Neon (85.09), Manus 2.0
+(83.04), GPT-6.2-astra (80.65), GPT-6.2-sol (79.05), and Claude Opus 5.5 (77.77). Mid-tier agents cluster
+9
+Orthogonal Capability Profiles across L1 (Deterministic), L2 (Reference-Guided), and L3 (Open-Ended)
+L1 Deterministic
+L2 Ref-Guided
+L3 Open-Ended
+(a) Signal & Visual Fidelity (S_sig)
+Dim. Leader: GPT-6.3-astra (89.7)
+Manus 2.0
+GPT-6.3-astra
+Gemini 4 Neon
+GPT-6.2-astra
+Claude Opus 5.5
+GPT-6.2-sol
+GLM-5.4
+Kimi-K3.1-Pro
+Qwen4-Max
+DeepSeek-v4.1-Flash
+Hunyuan-4
+ChatCut
+CapCut EditPilot
+0
+(b) Temporal & A/V Alignment (S_temp)
+Dim. Leader: GPT-6.3-astra (82.3)
+(c) Editorial & Narrative (S_task)
+Dim. Leader: Manus 2.0 (73.1)
+25
+50
+75
+100
+0
+25
+50
+75
+100
+0
+25
+50
+75
+100
+Figure 4 Orthogonal capability profiles for signal and visual fidelity (Ssig), temporal and audiovisual alignment (Stemp),
+and editorial and narrative fulfillment (Stask) on a 0–100 scale across all 13 systems. Markers denote L1, L2, and L3
+means; black-outlined markers highlight level-wise maxima.
+between 72.7 and 73.9, constrained primarily by L1 pixel fidelity (50.8–53.2) even when their L2/L3 static
+visuals look clean (79–88).
+Dynamic timing lags sharply behind static visual craft (Stemp). While most agents maintain high
+L3 stream synchronization in P07 (90.1–97.8), L2 dynamic timing and music-beat synchronization cause a
+pronounced dip across every system: even leading GPT-6.3-astra (mean 82.34, L2 70.05), Manus 2.0 (81.46,
+L2 62.72), and Gemini 4 Neon (79.65, L2 64.16) fall 15–30 points below their L1/L3 temporal scores, and
+mid-tier models drop to 49.8–53.0 on L2.
+Editorial and narrative fulfillment (Stask) explains Manus 2.0’s creative lead. Mirroring GPT-6.3
+astra’s sweep of Ssig, Manus 2.0 leads Stask on every tier (L1 63.72, L2 84.44, L3 71.00; mean 73.06), surpassing
+Gemini 4 Neon (69.09), GPT-6.3-astra (67.83), GPT-6.2-astra (65.29), and Claude Opus 5.5 (63.10). Mid-tier
+systems drop to 51.9–54.9, confirming that preserving thematic completeness and source faithfulness across
+hour-long footage remains far harder than rendering visually clean frames.
+Taxonomy of recurring defect families. Auditing evaluated runs across all 13 systems reveals six
+recurring defect families spanning execution, perception, signal processing, and editorial reasoning (Table 3).
+Outright execution, timeout, or refusal failures occur in only 2.2% of all runs, whereas valid deliverables
+exhibit high defect incidence: signal and collateral degradation appears in 75.8% of P02–P03 runs, temporal
+boundary and replay errors appear in 65.4% of P01/P05/P08 runs, and programmatic timing/layout drift
+appears in 56.9% of P04/P09 runs.
+Table 3 Taxonomy of recurring defect families observed across all 13 systems on FrontierCutBench. Incidence reports
+the percentage of runs within each defect family’s applicable categories in which that defect occurs.
+Defect Family
+Primary Categories Observable Manifestation
+Execution, Timeout & Refusal Failure P01–P09
+Temporal Boundary & Replay Error
+Signal & Collateral Degradation
+Audiovisual & Beat Desync
+P01, P05, P08
+P02, P03
+P01, P06, P07
+Programmatic Layout & Timing Drift P04, P09
+Narrative Omission & Factual Drift
+P05, P08, P09
+Refused execution, timeout, missing/undecodable video, or absent project
+Truncated event setups/outcomes, retained broadcast replays, or abrupt cuts
+Boundary halos, retained props, flicker, or unintended alteration of clean frames
+Off-beat cuts, modified music track, camera–audio drift, or timeline jumps
+Static slides, clipped text, broken SVG/layer hierarchy, or mistimed motion
+Dropped chapters, uncorroborated summary claims, or inaccurate technical data
+Incidence (%)
+2.2
+65.4
+75.8
+43.3
+56.9
+52.9
+10
+Takeaway 3: Outright execution failures are now rare (2.2%); across all three capability dimensions, the dominant
+bottlenecks are signal and collateral artifacts, dynamic timing and temporal boundary errors, and long-form
+narrative omissions.
+3.5 Cost Efficiency and Pareto Analysis
+Figure 5 plots overall score against mean official API cost per task in USD (log scale) across the ten API
+metered CLI agents, computed from logged uncached input, prompt-cache read, and output tokens using
+each provider’s published standard API rates. Because retail subscription and credit billing for the three
+commercial native apps (Manus 2.0, ChatCut, and CapCut EditPilot) is not directly comparable to raw API
+token pricing, they are overlaid as horizontal score reference lines (with actual billed spend reported separately
+in Appendix C.2).
+Overall score vs. API cost per task
+Score
+60
+Pareto frontier
+Other API agents
+Other native apps
+GPT‐6.3‐astra
+Gemini 4 Neon
+$10.34
+$5.43
+Manus 2.0
+55
+56.82
+Claude Opus 5.5
+$2.96
+50
+45
+GPT‐6.2‐sol
+$2.34
+GPT‐6.2‐astra
+$7.86
+DeepSeek‐v4.1‐Flash
+$0.52
+40
+Qwen4‐Max
+$2.16
+Kimi‐K3.1‐Pro
+GLM‐5.4
+$3.20
+35
+$6.77
+ChatCut ∙ 32.48
+30
+Hunyuan‐4
+$1.61
+5
+CapCut EditPilot ∙ 4.03
+$0.50
+$1
+$2
+Mean official API cost per task (USD, log scale)
+$5
+$10
+Figure 5 Overall score versus mean official API cost per task (USD, log scale) across the ten API-metered CLI
+agents, with 95% task-bootstrap vertical confidence intervals and the score–cost Pareto frontier (orange circles and
+line; dominated API agents as gray diamonds). The three commercial native apps (Manus 2.0, ChatCut, and CapCut
+EditPilot) are overlaid as horizontal dashed score reference lines across a broken vertical axis.
+Score–cost Pareto frontier. Six API-metered agents define a clear ascending Pareto frontier spanning a
+20× cost range (Figure 5): DeepSeek-v4.1-Flash ($0.52/task → 38.24) anchors the ultra-budget tier and
+already outperforms the ChatCut reference line (32.48) by nearly 6 points; Qwen4-Max ($2.16 → 39.57),
+GPT-6.2-sol ($2.34 → 46.92), and Claude Opus 5.5 ($2.96 → 47.14, aided by a 97.0% prompt-cache hit
+rate) anchor the mid-budget tier; and Gemini 4 Neon ($5.43 → 55.87) and GPT-6.3-astra ($10.34 → 56.79)
+define the frontier tier, closely matching the Manus 2.0 reference line (56.82). Notably, Gemini 4 Neon delivers
+a +8.73-point leap over Claude Opus 5.5 while costing nearly 2× less than GPT-6.3-astra for comparable
+top-tier quality.
+Higher expenditure does not guarantee superior editing quality. Four API-metered agents fall
+strictly below the Pareto frontier: GPT-6.2-astra ($7.86/task → 48.41) and GLM-5.4 ($6.77/task → 40.49)
+both cost more than Gemini 4 Neon ($5.43 → 55.87) while trailing by 7.5–15.4 points; similarly, Kimi-K3.1-Pro
+($3.20 → 40.45) and Hunyuan-4 ($1.61 → 32.69) are strictly dominated by cheaper, higher-scoring API
+alternatives. High cache reuse paired with concise tool-use loops consistently outperforms prolonged multi-turn
+retries.
+11
+Error reduction over each fault interval
+Frame time Mirror · 19.2 s Row shift · 50.8 s Frame shift · 186.8 s Color cast · 212.4 s
+Match the timing of a product animation
+Frame time Tags · 7.1 s Click count · 15.5 s Progress · 21.6 s Confetti · 26.2 s
+Demonstrate a collapsible cup for commuters
+Stage Pack Expand Fill Fold
+86.7% 76.7% 85.7% 73.6%
+0.2% 81.8% 89.7% 75.9%
+0.0% −102.5% 66.2% 14.1%
+Travel cup 01 Commute
+Pack flat
+Empty cup only 7.7 s
+Travel cup 02 At work
+Open fully
+Before filling 10.3 s
+Travel cup 02 At work
+Open, then fill
+13.3 s
+Travel cup 03 Heading home
+Press flat
+Once empty 23.3 s
+Travel cup
+01 COMMUTE
+Pack flat
+in a bag.
+Empty cup only
+01 Commute 02 Arrival 03 Office 04 Home
+Transit
+Folded
+9.3 s
+Travel cup
+03 OFFICE
+Open fully
+before filling.
+Add water
+01 Commute 02 Arrival 03 Office 04 Home
+21.3 s
+Travel cup
+03 OFFICE
+Open fully
+before filling.
+Add water
+01 Commute 02 Arrival 03 Office 04 Home
+24.3 s
+Travel cup
+04 AFTER WORK
+Fold once
+empty.
+Pack it away
+01 Commute 02 Arrival 03 Office 04 Home
+Transit
+35.3 s
+Travel cup
+BEFORE TRAVEL
+Flatten the
+empty cup.
+Pack in a small bag
+8.3 s
+Travel cup
+09:05 OFFICE
+Open fully
+before filling.
+Fully extend the cup
+Open
+16.4 s
+Travel cup
+FILLING
+Open fully,
+then fill.
+Pull up before use
+Water
+Warm
+Fully open
+20.3 s
+Travel cup
+18:24 PACKING
+Fold the
+empty cup.
+Press and store
+28.3 s
+L1 ∙ P03 Video restoration
+L2 ∙ P04Motion replication
+L3 ∙ P09 Document to video
+Damaged input
+Manus 2.0
+57.40
+GPT‐6.2‐sol
+31.53
+DeepSeek‐v4.1‐Flash
+2.95
+Target
+Manus 2.0
+85.53
+GPT‐6.2‐sol
+56.71
+DeepSeek‐v4.1‐Flash
+90.45
+Manus 2.0
+64.62
+GPT‐6.2‐sol
+53.67
+DeepSeek‐v4.1‐Flash
+46.94
+Figure6 Full-videoscoresandselectedframesacrossL1(P03),L2(P04),andL3(P09). Left labelsreporteach
+system’swhole-videoscore;P03overlaysshowerrorreductionovereachfaultinterval,P04alignstargetandoutput
+framesbytime,andP09alignsnarrativestagesbycontent.
+3.6 QualitativeComparison
+Wecomparethreesystemswithoverall scoresof56.82,46.92,and38.24intheordershowninFigure6.Each
+outputrowfollowsasinglevideointime.Weselectoneexampleperlevel forinspectionandgiveoneper
+taskfamilyinAppendixD.Thesecasesillustratespecificeditingdecisions.Aggregatecomparisonsuseall
+225tasks.
+12
+Repairing four faults in one video. Figure 6 samples four of ten damaged intervals in a five-minute boat
+tour. The lookout tower belongs on the right. Only Manus restores its position, reducing mirror error by
+86.7%. GPT-6.2-sol achieves the largest reductions on the other three intervals. DeepSeek partially corrects
+the frame shift, but its row distortion more than doubles the input error.
+Matching animation timing. At 15.5s the target counter reads 8,709. DeepSeek matches the count
+and the heights of all six bars. Manus shows 8,783, while GPT-6.2-sol has reached 11,313 and the third bar
+is barely visible. At 21.6s, the target shows 16/100. Manus shows 13/100, GPT-6.2-sol shows 21%, and
+DeepSeek shows 15/100. DeepSeek leads this task on both programmatic fidelity and review score.
+Showing a product in use. The brief asks commuters to fully expand a cup before filling it and empty
+it before folding. Manus shows hands extending and collapsing the cup. GPT-6.2-sol illustrates the open
+cup and emphasizes the sequence in its closing instructions. The two systems receive opposite ratings for
+demonstration and call to action (4/5 and 3/5 vs. 3/5 and 4/5). DeepSeek uses a small diagram of the cup
+beside a dispenser and receives 3/5 on both criteria.
+3.7 Agreement with Human Judgments
+We compare blinded rankings of anonymous edits with FrontierCutBench scores for the full videos. For each
+pair of edits, we measure how often raters prefer the higher-scoring edit (Human–Score) and how often two
+raters prefer the same edit (Human–Human). Appendix C.3 describes the human evaluation protocol.
+Table 4 Pairwise agreement between human rankings and FrontierCutBench scores across all nine categories. Both
+rows use the same pairs of edits with distinct scores.
+Agreement (%)
+Overall
+L1
+P01
+P02
+P03
+L2
+P04
+L3
+P05
+P06
+P07
+P08
+P09
+Human–Score
+70.8
+Human–Human
+72.7
+59.9
+65.4
+91.0
+88.3
+65.3
+69.4
+69.4
+70.0
+73.6
+62.8
+63.6
+59.4
+71.5
+79.2
+62.0
+85.8
+78.9
+78.9
+FrontierCutBench scores agree with human preferences on 70.8% of comparisons, averaging equally
+across tasks, compared with 72.7% agreement between raters (Table 4). Human–Score agreement matches or
+exceeds the human reference in Human Matting (P02), Interview Fine Cut (P05), Music-Beat Editing (P06),
+and Document-to-Video (P09).
+Long-Form Summary (P08) shows the largest gap (62.0% versus 85.8%), reflecting the difficulty of auditing
+content omissions and source-level factual faithfulness across hour-long narratives without side-by-side
+verification against the full original film.
+4 Related Work
+Video editing and creation benchmarks. Existing benchmarks for video editing cluster into three largely
+separate traditions. The largest tradition grew alongside diffusion and flow-based video generators, focusing on
+short single-shot appearance modifications (such as object replacement, background swapping, style transfer,
+camera control, and scene-text editing) over clips lasting only a few seconds [6, 8, 22, 27, 34, 41, 48, 71, 72].
+Closely aligned with general video-generation suites [23, 25, 26, 43], these benchmarks primarily measure
+frame-level visual fidelity, edit locality, and prompt compliance; only the most recent instruction-editing
+suites incorporate audio-conditioned or reasoning-intensive tracks [47], and even those remain scoped to
+short pixel-space transformations rather than multi-minute timeline production. A second tradition targets
+structural editing primitives and real-world footage workflows. Classical vision benchmarks decompose
+editing into isolated subproblems, including shot-boundary detection [84], highlight localization [32], video
+summarization [20, 55], matting [38], and chapter segmentation [76], without requiring agents to render
+finished media. More recently, workflow-oriented suites evaluate multimodal models on editing-technique
+comprehension and operation simulation [12], assess autonomous agents on multi-shot raw-footage assembly
+13
+Table5ComparisonofFrontierCutBenchwithrepresentativevideoeditingandvideocreationbenchmarks.✓: fully
+supported;△: partiallysupportedornarrowscope;×: notsupported.Priorsuitesexcelonindividual facets, suchas
+shortpixeledits,audio-awarecliptracks, long-formnarrativecutting,orstandaloneprogrammaticanimation,whereas
+FrontierCutBenchunifiesshort-to-longmultimodalvideo,nativeaudio,Code2Videosynthesis,editableprojectdelivery,
+adeterminacy-tieredtaskdesign,andamulti-levelevaluationprotocol.
+Benchmark Scale Duration Audio&Video Code2Video EditableOutput TieredDesign Multi-LevelProtocol
+Pixel-Space&Instruction-GuidedVideoEditing
+LOVEU-TGVE[71] 76clips Short × × × × ×
+VEditBench[72] 420clips Short × × × × ×
+FiVE[34] 100clips Short × × × × ×
+VACE-Bench[27] 480tasks Short × × × × ×
+VIE-Bench[48] 140tasks Short × × × × ×
+OpenVE-Bench[22] 431tasks Short × × × × ×
+IVEBench[8] 600videos Short–Med × × × × △
+V2V-Bench[41] 11axes Short × × × × ×
+OmniEdit-Bench[47] 790tasks Short–Med ✓ × × × △
+ViTeX-Bench[6] 157clips Short × × × × ×
+TimelineComprehension&AgenticFootageEditing
+VEBench[12] 3.9Kvideos Short&Long ✓ × × × ×
+Timeline-Bench[19] 56tasks Long ✓ × × × △
+DirectorArena[60] 2tracks(Vlog/Script) Short&Long ✓ ✓ △ × ×
+ProgrammaticCode2Video&Document-to-VideoCreation
+Code2Video[7] Lectures Prompt △ ✓ ✓ × ×
+Paper2Video[85] Papers Document △ ✓ △ × ×
+Code2Video-Compass[9] 2.1Ktasks Short/Prompt △ ✓ ✓ × △
+MotionGraphicsBench[45] SVGtasks Short/SVG × ✓ ✓ × △
+FrontierCutBench(Ours) 225tasks(9cats.) Short&Long ✓ ✓ ✓ ✓ ✓
+withhuman-calibratedpass/failverification[19],orrankagenticvlogeditingandscript-to-videogeneration
+throughblindpairwiseexpertEloarenas[60].Athird,emergingtraditiontreatsvideocreationasprogrammatic
+synthesis,benchmarkingcode-driveneducationalanimations,vectormotiongraphics,andpaper-to-video
+explainers[7,9,45,85].AscontrastedinTable5,priorsuitesevaluateisolatedsegmentsoftheproduction
+pipelineunderhomogeneousgradingschemes. FrontierCutBenchinsteadspanseverydaytimelinecutting,
+pixel-exactpost-production,andfrontierCode2Videosynthesis inoneend-to-endtestbed,pairingcontinuous
+diagnosticscoringwithathree-tierevaluationdesignstratifiedbyground-truthdeterminacy.
+Automatedvideoeditingandprogrammaticsynthesis. Computationalapproachestovideoproduction
+reflectthreecomplementarytechnicalparadigms.First,script-andaudio-driveneditingsystemsleveragespeech
+transcription[51], semantictextalignment,andmusicalbeatstructuretoautomatefootageselection, talking
+headtrimming,andrhythmicpacing[14,58,63,80]. Second,neuralpost-productionmodelsaddressframe
+andpixel-levelmanipulation,spanningtemporallycoherenthumanmattingandsegmentation[39,52,77],
+videosuper-resolution,restoration,andinpainting[3,4,36,83],andzero-shotorunifiedvideo-to-videodiffusion
+editing[10,16,31,49,50,70].Third,programmaticauthoringsystemscompilestructureddocuments,vector
+assets,andmotionintents intoexecutableanimationcode[7,42,54,59],yieldingexacttypographiclegibility
+andpost-hoceditabilitythatpixeldiffusionalonestrugglestoguarantee.Ratherthanprescribingafixed
+editingpipeline,FrontierCutBenchevaluateswhetherautonomousagentscanorchestratetimelinecutting,
+signal-level tools,andprogrammaticrenderingendtoendaccordingtotaskdemands.
+Long-videoperceptionandmultimodaltool-usingagents. End-to-endeditingoverrawrecordings
+dependscriticallyonlong-horizonvideoperceptionandreliablemulti-steptoolexecution.Large-scalevideo
+corporaandlong-contextunderstandingbenchmarkscoveringegocentricstreams, featurefilms,multi-shot
+narratives,multi-camerarecordings,andhour-longfootage[1,2,11,15,17,21,24,33,44,64,69,82]have
+spurrediterativeretrievalagentsthatselectivelysearchtimelinesforsalientevidence[13,46,65]. Editing
+raisesthebarsubstantially: perceptual inaccuraciespropagatedirectlyintotruncatedactions,audio–visual
+desynchronization,orcorruptedrenders.Concurrently,agentframeworksbuiltaroundinterleavedreasoning,
+toolcalling,andexecutablecodeactions [53,66,78],originallybenchmarkedonsoftwareengineeringand
+computer-useenvironments[28,30,67,74],havebeenextendedtomultimodalcreativedomains, including
+3Dsceneauthoring[18,40,57,62]andmulti-agentvideoproduction[35,37,61,73,75,79,86].Assessing
+suchopen-endedmultimodal outputsalsodrawsonmodel-basedjudgingmethodologies [5, 81]; tocurb
+hallucinationandscoreinflation,FrontierCutBenchanchorsjudgment inobjectivesignalmeasurements[68],
+explicitdefecttaxonomies,andrank-ordervalidationagainsthumaneditors[29,56].
+14
+5 Conclusion
+We introduced FrontierCutBench, an end-to-end benchmark of 225 real-world tasks across 9 categories that
+evaluates autonomous agents across everyday post-production alongside frontier Code2Video and programmatic
+video creation. Structured into three tiers of ground-truth determinacy (Deterministic L1, Reference-Guided
+L2, and Open-Ended L3), FrontierCutBench pairs executable video deliverables with matched programmatic
+metrics, reference-anchored defect deductions, and evidence-grounded editorial rubrics, enabling rigorous
+diagnosis across long-video understanding, coding, multimodal processing, and tool execution.
+Across 13 evaluated systems, end-to-end video production remains a formidable frontier: no system reaches
+60/100 overall. Manus 2.0 takes first place overall, followed closely by GPT-6.3-astra and Gemini 4 Neon
+in the leading tier, exposing distinct strengths across creative editorial fluency (L2/L3), exact pixel and
+programmatic precision (L1/P04), and balanced cross-tier execution. While frontier agents show strong
+promise on structured programmatic synthesis, long-video temporal grounding, pixel-accurate matting and
+restoration, audiovisual rhythm synchronization, and sustained narrative fidelity remain decisive bottlenecks.
+By providing a unified, real-world production testbed and a transparent diagnostic protocol, FrontierCutBench
+lays a foundation for developing autonomous agents capable of reliable, broadcast-quality video creation.
+References
+[1] Fabian Caba Heilbron, Victor Escorcia, Bernard Ghanem, and Juan Carlos Niebles. ActivityNet: A large-scale video
+benchmark for human activity understanding. In Proceedings of the IEEE Conference on Computer Vision and Pattern
+Recognition (CVPR), pages 961–970, 2015.
+[2] Jean Carletta, Simone Ashby, Sebastien Bourban, Mike Flynn, Maël Guillemot, Thomas Hain, Jaroslav Kadlec, Vasilis
+Karaiskos, Wessel Kraaij, Melissa Kronenthal, Guillaume Lathoud, Mike Lincoln, Agnes Lisowska, Iain McCowan, Wilfried
+Post, Dennis Reidsma, and Pierre Wellner. The AMI meeting corpus: A pre-announcement. In International Workshop on
+Machine Learning for Multimodal Interaction (MLMI), pages 28–39, 2006.
+[3] Kelvin C. K. Chan, Shangchen Zhou, Xiangyu Xu, and Chen Change Loy. BasicVSR++: Improving video super-resolution
+with enhanced propagation and alignment. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern
+Recognition (CVPR), pages 5972–5981, 2022.
+[4] Kelvin C. K. Chan, Shangchen Zhou, Xiangyu Xu, and Chen Change Loy. Investigating tradeoffs in real-world video
+super-resolution. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR),
+pages 5962–5971, 2022.
+[5] Dongping Chen, Ruoxi Chen, Shilin Zhang, Yaochen Wang, Yinuo Liu, Huichi Zhou, Qihui Zhang, Yao Wan, Pan Zhou, and
+Lichao Sun. MLLM-as-a-judge: Assessing multimodal LLM-as-a-judge with vision-language benchmark. In International
+Conference on Machine Learning (ICML), 2024.
+[6] Xinghao Chen, Xiangbo Gao, Jiongze Yu, Yuheng Wu, and Zhengzhong Tu. ViTeX-Bench: Benchmarking high-fidelity
+video scene text editing. arXiv preprint arXiv:2609.40356, 2026.
+[7] Yanzhe Chen, Kevin Qinghong Lin, and Mike Zheng Shou. Code2Video: A code-centric paradigm for educational video
+generation. In International Conference on Machine Learning (ICML), 2026.
+[8] Yinan Chen, Jiangning Zhang, Teng Hu, Yuxiang Zeng, Zhucun Xue, Qingdong He, Chengjie Wang, Yong Liu, Xiaobin Hu,
+and Shuicheng Yan. IVEBench: Modern benchmark suite for instruction-guided video editing assessment. In International
+Conference on Learning Representations (ICLR), 2026.
+[9] Zhenghan Chen, Zekai Shao, Xin Lin, Leting Cheng, and Siming Chen. Code2Video-Compass: A comprehensive benchmark
+for general-purpose code-based video generation across T2V, I2V, and V2V. arXiv preprint arXiv:2610.28416, 2026.
+[10] Jiaxin Cheng, Tianjun Xiao, and Tong He. Consistent video-to-video transfer using synthetic dataset. In International
+Conference on Learning Representations (ICLR), 2024.
+[11] Fernando De la Torre, Jessica K. Hodgins, Adam W. Bargteil, Xavier Martin, Justin C. Macey, Alex Collado, and Pep Beltran.
+Guide to the Carnegie Mellon University multimodal activity (CMU-MMAC) database. Technical Report CMU-RI-TR-08-22,
+Robotics Institute, Carnegie Mellon University, 2008.
+[12] Andong Deng, Dawei Du, Zhenfang Chen, Wen Zhong, Fan Chen, Guang Chen, Chia-Wen Kuo, Longyin Wen, Chen
+Chen, and Sijie Zhu. VEBench: Benchmarking large multimodal models for real-world video editing. In Proceedings of the
+IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Findings, 2026.
+[13] Yue Fan, Xiaojian Ma, Rujie Wu, Yuntao Du, Jiaqi Li, Zhi Gao, and Qing Li. VideoAgent: A memory-augmented multimodal
+agent for video understanding. In European Conference on Computer Vision (ECCV), 2024.
+[14] Ohad Fried, Ayush Tewari, Michael Zollhöfer, Adam Finkelstein, Eli Shechtman, Dan B. Goldman, Kyle Genova, Zeyu Jin,
+Christian Theobalt, and Maneesh Agrawala. Text-based editing of talking-head video. ACM Transactions on Graphics
+(SIGGRAPH), 38(4), 2019.
+[15] Chaoyou Fu, Yuhan Dai, Yongdong Luo, Lei Li, Shuhuai Ren, Renrui Zhang, Zihan Wang, Chenyu Zhou, Yunhang Shen,
+Mengdan Zhang, et al. Video-MME: The first-ever comprehensive evaluation benchmark of multi-modal LLMs in video
+analysis. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2025.
+15
+[16] Michal Geyer, Omer Bar-Tal, Shai Bagon, and Tali Dekel. TokenFlow: Consistent diffusion features for consistent video
+editing. In International Conference on Learning Representations (ICLR), 2024.
+[17] Kristen Grauman, Andrew Westbury, Eugene Byrne, Zachary Chavis, Antonino Furnari, Rohit Girdhar, Jackson Hamburger,
+Hao Jiang, Miao Liu, Xingyu Liu, et al. Ego4D: Around the world in 3,000 hours of egocentric video. In Proceedings of the
+IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), pages 18995–19012, 2022.
+[18] Yunqi Gu, Ian Huang, Jihyeon Je, Guandao Yang, and Leonidas Guibas. BlenderGym: Benchmarking foundational model
+systems for graphics editing. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+(CVPR), pages 18574–18583, 2025.
+[19] Gunin Gupta, Nirmit Arora, and Pavan Kalyan Tankala. Timeline-Bench: Evaluating agents on realistic video-editing tasks,
+from raw footage to final cut. arXiv preprint arXiv:2609.35143, 2026.
+[20] Michael Gygli, Helmut Grabner, Hayko Riemenschneider, and Luc Van Gool. Creating summaries from user videos. In
+European Conference on Computer Vision (ECCV), pages 505–520, 2014.
+[21] Mingfei Han, Linjie Yang, Xiaojun Chang, and Heng Wang. Shot2Story: A new benchmark for comprehensive understanding
+of multi-shot videos. arXiv preprint arXiv:2312.10300, 2024.
+[22] Haoyang He, Jie Wang, Jiangning Zhang, Zhucun Xue, Xingyuan Bu, Qiangpeng Yang, Shilei Wen, and Lei Xie. OpenVE-3M:
+A large-scale high-quality dataset for instruction-guided video editing. arXiv preprint arXiv:2512.07826, 2025.
+[23] Xuan He, Dongfu Jiang, Ge Zhang, Max Ku, Achint Soni, Sherman Siu, Haonan Chen, Abhranil Chandra, Ziyan Jiang,
+Aaran Arulraj, Kai Wang, Quy Duc Do, Yuansheng Ni, Bohan Lyu, Yaswanth Narsupalli, Rongqi Fan, Zhiheng Lyu,
+Bill Yuchen Lin, and Wenhu Chen. VideoScore: Building automatic metrics to simulate fine-grained human feedback for
+video generation. In Proceedings of the Conference on Empirical Methods in Natural Language Processing (EMNLP), 2024.
+[24] Qingqiu Huang, Yu Xiong, Anyi Rao, Jiaze Wang, and Dahua Lin. MovieNet: A holistic dataset for movie understanding.
+In European Conference on Computer Vision (ECCV), pages 709–727, 2020.
+[25] Ziqi Huang, Yinan He, Jiashuo Yu, Fan Zhang, Chenyang Si, Yuming Jiang, Yuanhan Zhang, Tianxing Wu, Qingyang
+Jin, Nattapol Chanpaisit, Yaohui Wang, Xinyuan Chen, Limin Wang, Dahua Lin, Yu Qiao, and Ziwei Liu. VBench:
+Comprehensive benchmark suite for video generative models. In Proceedings of the IEEE/CVF Conference on Computer
+Vision and Pattern Recognition (CVPR), 2024.
+[26] Ziqi Huang, Fan Zhang, Xiaojie Xu, Yinan He, Jiashuo Yu, Ziyue Dong, Qianli Ma, Nattapol Chanpaisit, Chenyang Si,
+Yuming Jiang, Yaohui Wang, Xinyuan Chen, Ying-Cong Chen, Limin Wang, Dahua Lin, Yu Qiao, and Ziwei Liu. VBench++:
+Comprehensive and versatile benchmark suite for video generative models. arXiv preprint arXiv:2411.13503, 2024.
+[27] Zeyinzi Jiang, Zhen Han, Chaojie Mao, Jingfeng Zhang, et al. VACE: All-in-one video creation and editing. arXiv preprint
+arXiv:2503.07598, 2025.
+[28] Carlos E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir Press, and Karthik Narasimhan. SWE-bench:
+Can language models resolve real-world GitHub issues? In International Conference on Learning Representations (ICLR),
+2024.
+[29] Maurice G. Kendall. The treatment of ties in ranking problems. Biometrika, 33(3):239–251, 1945.
+[30] Jing Yu Koh, Robert Lo, Lawrence Jang, Vikram Duvvur, Ming Chong Lim, Po-Yu Huang, Graham Neubig, Shuyan Zhou,
+Ruslan Salakhutdinov, and Daniel Fried. VisualWebArena: Evaluating multimodal agents on realistic visual web tasks. In
+Proceedings of the Association for Computational Linguistics (ACL), 2024.
+[31] Max Ku, Cong Wei, Weiming Ren, Huan Yang, and Wenhu Chen. AnyV2V: A tuning-free framework for any video-to-video
+editing tasks. Transactions on Machine Learning Research (TMLR), 2024.
+[32] Jie Lei, Tamara L. Berg, and Mohit Bansal. Detecting moments and highlights in videos via natural language queries. In
+Advances in Neural Information Processing Systems (NeurIPS), 2021.
+[33] Kunchang Li, Yali Wang, Yinan He, Yizhuo Li, Yi Wang, Yi Liu, Zun Wang, Jilan Xu, Guo Chen, Ping Luo, Limin Wang,
+and Yu Qiao. MVBench: A comprehensive multi-modal video understanding benchmark. In Proceedings of the IEEE/CVF
+Conference on Computer Vision and Pattern Recognition (CVPR), 2024.
+[34] Minghan Li, Chenxi Xie, Yichen Wu, Lei Zhang, and Mengyu Wang. FiVE: A fine-grained video editing benchmark for
+evaluating emerging diffusion and rectified flow models. arXiv preprint arXiv:2503.13684, 2025.
+[35] Yunxin Li, Haoyuan Shi, Baotian Hu, Longyue Wang, Jiashun Zhu, Jinyi Xu, Zhen Zhao, and Min Zhang. Anim-Director:
+A large multimodal model powered agent for controllable animation video generation. In SIGGRAPH Asia Technical
+Communications, 2024.
+[36] Jingyun Liang, Jiezhang Cao, Yuchen Fan, Kai Zhang, Rakesh Ranjan, Yawei Li, Radu Timofte, and Luc Van Gool. VRT:
+A video restoration transformer. IEEE Transactions on Image Processing, 33:2171–2182, 2024.
+[37] Han Lin, Abhay Zala, Jaemin Cho, and Mohit Bansal. VideoDirectorGPT: Consistent multi-scene video generation via
+LLM-guided planning. arXiv preprint arXiv:2309.15091, 2024.
+[38] Shanchuan Lin, Andrey Ryabtsev, Soumyadip Sengupta, Brian L. Curless, Steven M. Seitz, and Ira Kemelmacher-Shlizerman.
+Real-time high-resolution background matting. In Proceedings of the IEEE/CVF Conference on Computer Vision and
+Pattern Recognition (CVPR), pages 8762–8771, 2021.
+[39] Shanchuan Lin, Linjie Yang, Imran Saleemi, and Soumyadip Sengupta. Robust high-resolution video matting with temporal
+guidance. In Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV), pages
+238–247, 2022.
+[40] Xinjie Lin, Qingle Liu, Wenyi Li, John Lam, Xiaoqiu Wang, Deyao Hong, Mingju Gao, Zheng Jiang, Yizhe Chi, Youjie
+Zheng, Calvin Xiao, Kaisen Yang, and Huan-ang Gao. Frontier3DBench: Benchmarking coding agents for 3d creation across
+objects, scenes, and interactive open worlds. arXiv preprint arXiv:2611.09017, 2026.
+[41] Tao Liu, Leela Krishna, Gouti Pavan Kumar, Sreeja K., and Vishav Garg. V2V-Bench: A comprehensive benchmark for
+video-to-video generation evaluation. arXiv preprint arXiv:2606.05665, 2026.
+16
+[42] Vivian Liu, Rubaiat Habib Kazi, Li-Yi Wei, Matt Fisher, Tim Langlois, Seth Walker, and Lydia Chilton. LogoMotion:
+Visually grounded code generation for content-aware animation. In Proceedings of the ACM CHI Conference on Human
+Factors in Computing Systems, 2025.
+[43] Yaofang Liu, Xiaodong Cun, Xuebo Liu, Xintao Wang, Yong Zhang, Haoxin Chen, Yang Liu, Tieyong Zeng, Raymond
+Chan, and Ying Shan. EvalCrafter: Benchmarking and evaluating large video generation models. In Proceedings of the
+IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2024.
+[44] Yuanxin Liu, Shicheng Li, Yi Liu, Yuxiang Wang, Shuhuai Ren, Lei Li, Sishuo Chen, Xu Sun, and Lu Hou. TempCompass:
+Do video LLMs really understand videos? In Findings of the Association for Computational Linguistics (ACL), 2024.
+[45] Jiaju Ma, Ashvini Kumar Jindal, Chuhua Wang, and Sumithra Bhakthavatsalam. MotionGraphicsBench: Evaluating motion
+graphics generation with programmatic verification. arXiv preprint arXiv:2611.10592, 2026.
+[46] Ziyu Ma, Chenhui Gou, Hengcan Shi, Bin Sun, Shutao Li, Hamid Rezatofighi, and Jianfei Cai. DrVideo: Document retrieval
+based long video understanding. arXiv preprint arXiv:2406.12846, 2024.
+[47] Chenxuan Miao, Yutong Feng, Yi Lu, Yunfeng Yan, Donglian Qi, Shiwei Zhang, Yu Liu, Xi Chen, and Hengshuang Zhao.
+OmniEdit-Bench: A comprehensive benchmark for instruction-based video editing. arXiv preprint arXiv:2608.05049, 2026.
+[48] Chong Mou, Qichao Sun, Yanze Wu, Pengze Zhang, Xinghui Li, Fulong Ye, Songtao Zhao, and Qian He. InstructX: Towards
+unified visual editing with MLLM guidance. arXiv preprint arXiv:2510.08485, 2025.
+[49] Adam Polyak, Amit Zohar, Andrew Brown, Andros Tjandra, Animesh Sinha, Ann Lee, Apoorv Vyas, Bowen Shi, Chih-Yao
+Ma, Ching-Yao Chuang, et al. Movie Gen: A cast of media foundation models. arXiv preprint arXiv:2410.13720, 2024.
+[50] Chenyang Qi, Xiaodong Cun, Yong Zhang, Chenyang Lei, Xintao Wang, Ying Shan, and Qifeng Chen. FateZero: Fusing
+attentions for zero-shot text-based video editing. In Proceedings of the IEEE/CVF International Conference on Computer
+Vision (ICCV), 2023.
+[51] Alec Radford, Jong Wook Kim, Tao Xu, Greg Brockman, Christine McLeavey, and Ilya Sutskever. Robust speech recognition
+via large-scale weak supervision. In International Conference on Machine Learning (ICML), 2023.
+[52] Nikhila Ravi, Valentin Gabeur, Yuan-Ting Hu, Ronghang Hu, Chaitanya Ryali, Tengyu Ma, Haitham Khedr, Roman Rädle,
+Chloe Rolland, Laura Gustafson, et al. SAM 2: Segment anything in images and videos. arXiv preprint arXiv:2408.00714,
+2024.
+[53] Timo Schick, Jane Dwivedi-Yu, Roberto Dessì, Roberta Raileanu, Maria Lomeli, Eric Hambro, Luke Zettlemoyer, Nicola
+Cancedda, and Thomas Scialom. Toolformer: Language models can teach themselves to use tools. In Advances in Neural
+Information Processing Systems (NeurIPS), 2023.
+[54] Jingwei Shi, Zeyu Zhang, Biao Wu, Yanjie Liang, Meng Fang, Ling Chen, and Yang Zhao. PresentAgent: Multimodal agent
+for presentation video generation. In Proceedings of the Conference on Empirical Methods in Natural Language Processing
+(EMNLP), 2025.
+[55] Yale Song, Jordi Vallmitjana, Amanda Stent, and Alejandro Jaimes. TVSum: Summarizing web videos using titles. In
+Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pages 5179–5187, 2015.
+[56] Charles Spearman. The proof and measurement of association between two things. The American Journal of Psychology,
+15(1):72–101, 1904.
+[57] Yolo Y. Tang, Daiki Shimada, Jiayue Meng, Jing Bi, Pinxin Liu, Yicheng Wang, Yunzhong Xiao, Zhangyun Tan, Zeliang
+Zhang, Chao Huang, Susan Liang, Qianxiang Shen, Luchuan Song, Ali Vosoughi, Mingqian Feng, Melika Filvantorkaman,
+and Chenliang Xu. BVB: Benchmarking agentic video understanding via programmatic reconstruction in Blender. arXiv
+preprint arXiv:2609.15478, 2026.
+[58] Anh Truong, Floraine Berthouzoz, Wilmot Li, and Maneesh Agrawala. QuickCut: An interactive tool for editing narrated
+video. In Proceedings of the ACM Symposium on User Interface Software and Technology (UIST), pages 497–507, 2016.
+[59] Tiffany Tseng, Ruijia Cheng, and Jeffrey Nichols. Keyframer: Empowering animation design using large language models.
+In Proceedings of the ACM CHI Conference on Human Factors in Computing Systems, 2024.
+[60] UniPat AI. Director Arena: Benchmarking AI agents on script-to-video and real-world vlog creation. https://www.unipat.ai/,
+2026.
+[61] Bryan Wang, Yuliang Li, Zhaoyang Lv, Haijun Xia, Yan Xu, and Raj Sodhi. LAVE: LLM-powered agent assistance and
+language augmentation for video editing. In Proceedings of the ACM CHI Conference on Human Factors in Computing
+Systems, 2024.
+[62] Jialei Wang, Zehan Wang, XiaoYang Wu, Ziang Zhang, Siyu Chen, Jiaer Huang, Yujia Zhang, Tianyu Pang, and Hengshuang
+Zhao. CineRecon: Benchmarking frontier models for agentic cinematic reconstruction. arXiv preprint arXiv:2610.16577,
+2026.
+[63] Miao Wang, Guo-Wei Yang, Shi-Min Hu, Shing-Tung Yau, and Ariel Shamir. Write-A-Video: Computational video montage
+from themed text. ACM Transactions on Graphics (SIGGRAPH Asia), 38(6), 2019.
+[64] Weihan Wang, Zehai He, Wenyi Hong, Yean Cheng, Xiaohan Zhang, Ji Qi, Shiyu Huang, Bin Xu, Yuxiao Dong, Ming Ding,
+and Jie Tang. LVBench: An extreme long video understanding benchmark. arXiv preprint arXiv:2406.08035, 2024.
+[65] Xiaohan Wang, Yuhui Zhang, Orr Zohar, and Serena Yeung-Levy. VideoAgent: Long-form video understanding with large
+language model as agent. In European Conference on Computer Vision (ECCV), 2024.
+[66] Xingyao Wang, Yangyi Chen, Lifan Yuan, Yizhe Zhang, Yunzhu Li, Hao Peng, and Heng Ji. Executable code actions elicit
+better LLM agents. In International Conference on Machine Learning (ICML), 2024.
+[67] Xingyao Wang, Boxuan Li, Yufan Song, Frank F. Xu, Xiangru Tang, Mingchen Zhuge, Jiayi Pan, Yueqi Song, Bowen
+Li, Jaskirat Singh, Hoang H. Tran, Fuqiang Li, Ren Ma, Mingzhang Zheng, Bill Qian, Yanjun Shao, Niklas Muennighoff,
+Yizhe Zhang, Binyuan Hui, Junyang Lin, Robert Brennan, Hao Peng, Heng Ji, and Graham Neubig. OpenHands: An open
+platform for AI software developers as generalist agents. In International Conference on Learning Representations (ICLR),
+2025.
+17
+[68] Zhou Wang, Alan C. Bovik, Hamid R. Sheikh, and Eero P. Simoncelli. Image quality assessment: From error visibility to
+structural similarity. IEEE Transactions on Image Processing, 13(4):600–612, 2004.
+[69] Haoning Wu, Dongxu Li, Bei Chen, and Junnan Li. LongVideoBench: A benchmark for long-context interleaved video
+language understanding. In Advances in Neural Information Processing Systems (NeurIPS), 2024.
+[70] Jay Zhangjie Wu, Yixiao Ge, Xintao Wang, Stan Weixian Lei, Yuchao Gu, Yufei Shi, Wynne Hsu, Ying Shan, Xiaohu
+Qie, and Mike Zheng Shou. Tune-A-Video: One-shot tuning of image diffusion models for text-to-video generation. In
+Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV), 2023.
+[71] Jay Zhangjie Wu, Xiuyu Li, Difei Gao, Zhen Dong, Jinbin Bai, Aishani Singh, Xiaoyu Xiang, Youzeng Li, Zuwei Huang,
+Yuanxi Sun, Rui He, Feng Hu, Junhua Hu, Hai Huang, Hanyu Zhu, Xu Cheng, Jie Tang, Mike Zheng Shou, Kurt Keutzer,
+and Forrest Iandola. CVPR 2023 text guided video editing competition. In Proceedings of the IEEE/CVF Conference on
+Computer Vision and Pattern Recognition (CVPR) Workshops, 2023.
+[72] Jay Zhangjie Wu, Guian Fang, Dongrong Joe Fu, Vijay Anand Raghava Kanakagiri, Forrest Iandola, Kurt Keutzer, Wynne
+Hsu, Zhen Dong, and Mike Zheng Shou. VEditBench: Holistic benchmark for text-guided video editing. OpenReview
+Preprint, 2025.
+[73] Weijia Wu, Zeyu Zhu, and Mike Zheng Shou. MovieAgent: Automated movie generation via multi-agent CoT planning.
+arXiv preprint, 2025.
+[74] Tianbao Xie, Danyang Zhang, Jixuan Chen, Xiaochuan Li, Siheng Zhao, Ruisheng Cao, Toh Jing Hua, Zhoujun Cheng,
+Dongchan Shin, Fangyu Lei, et al. OSWorld: Benchmarking multimodal agents for open-ended tasks in real computer
+environments. In Advances in Neural Information Processing Systems (NeurIPS), 2024.
+[75] Zhenran Xu, Longyue Wang, Jifang Wang, Zhouyi Li, Senbao Shi, Xue Yang, Yiyu Wang, Baotian Hu, Jun Yu, and
+Min Zhang. FilmAgent: A multi-agent framework for end-to-end film automation in virtual 3d spaces. arXiv preprint
+arXiv:2501.12909, 2025.
+[76] Antoine Yang, Arsha Nagrani, Ivan Laptev, Josef Sivic, and Cordelia Schmid. VidChapters-7M: Video chapters at scale. In
+Advances in Neural Information Processing Systems (NeurIPS), 2023.
+[77] Peiqing Yang, Shangchen Zhou, Jixin Zhao, Qingyi Tao, and Chen Change Loy. MatAnyone: Stable video matting with
+consistent memory propagation. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+(CVPR), 2025.
+[78] Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, and Yuan Cao. ReAct: Synergizing
+reasoning and acting in language models. In International Conference on Learning Representations (ICLR), 2023.
+[79] Zhengqing Yuan, Yixin Liu, Yihan Cao, Weixiang Sun, Haolong Jia, Ruoxi Chen, Zhaoxu Li, Bin Lin, Li Yuan, Lifang He,
+Chi Wang, Yanfang Ye, and Lichao Sun. Mora: Enabling generalist video generation via a multi-agent framework. arXiv
+preprint arXiv:2403.13248, 2024.
+[80] Xinyu Zhang, Dong Gong, Zicheng Duan, Anton van den Hengel, and Lingqiao Liu. Let your video listen to your music!
+beat-aligned, content-preserving video editing with arbitrary music. arXiv preprint, 2025.
+[81] Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Siyuan Zhuang, Zhanghao Wu, Yonghao Zhuang, Zi Lin, Zhuohan Li, Dacheng
+Li, Eric P. Xing, Hao Zhang, Joseph E. Gonzalez, and Ion Stoica. Judging LLM-as-a-judge with MT-Bench and chatbot
+arena. In Advances in Neural Information Processing Systems (NeurIPS), 2023.
+[82] Junjie Zhou, Yan Shu, Bo Zhao, Boya Wu, Zhengyang Liang, Shitao Xiao, Minghao Qin, Xi Yang, Yongping Xiong,
+Bo Zhang, Tiejun Huang, and Zheng Liu. MLVU: Benchmarking multi-task long video understanding. arXiv preprint
+arXiv:2406.04264, 2024.
+[83] Shangchen Zhou, Chongyi Li, Kelvin C. K. Chan, and Chen Change Loy. ProPainter: Improving propagation and transformer
+for video inpainting. In Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV), pages
+10477–10486, 2023.
+[84] Wentao Zhu, Yufang Huang, Xiufeng Xie, Wenxian Liu, Jincan Deng, Debing Zhang, Zhangyang Wang, and Ji Liu. AutoShot:
+A short video dataset and state-of-the-art shot boundary detection. In Proceedings of the IEEE/CVF Conference on
+Computer Vision and Pattern Recognition (CVPR) Workshops, 2023.
+[85] Zeyu Zhu, Kevin Qinghong Lin, and Mike Zheng Shou. Paper2Video: Automatic video generation from scientific papers.
+arXiv preprint, 2025.
+[86] Shaobin Zhuang, Kunchang Li, Xinyuan Chen, Yaohui Wang, Ziwei Liu, Yu Qiao, and Yali Wang. Vlogger: Make your
+dream a vlog. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2024.
+18
+A Evaluation Design and Category Scoring Formulations
+This appendix summarizes the conceptual scoring principles for each task category corresponding to Section 2.3.
+All task scores lie in [0,100]. Before grading, every submission passes automated media-integrity and task
+compliance verification (valid video/audio decoding, genuine editable project reconstruction for P04, and
+intact preservation of the target music track for P06); non-compliant, timed-out, or refused tasks receive 0.
+Across L2 and L3, blinded audiovisual review maps six discrete rubric tiers to normalized scores in [0,1] and
+deducts severity-weighted penalties for independent, timestamped defects, charging each root cause once to
+prevent double-counting.
+A.1 Level 1: Deterministic Tasks (P01–P03)
+P01: Event Extraction. Submitted videos are aligned temporally against the unedited long source via
+visual and audio cross-correlation. Each annotated event receives credit only when its full narrative arc
+(setup, core action, and outcome) appears contiguously, averaged into ¯cevent ∈ [0,1]. This is multiplied by
+focus precision Pfocus (rewarding concise coverage of true live events while penalizing extraneous footage and
+broadcast replays) and original audio retention Aorig (Eq. 1).
+P02: Human Matting. Validgreen-screen renders are compared frame-by-frame against verified foreground
+alpha masks and source RGB pixels. Geometric accuracy Gmask jointly enforces both whole-body overlap
+(IoUsubj) and fine boundary-band precision (IoUedge, capturing hair, hands, and interior gaps), coupled with
+rendering quality Qmatte covering temporal mask stability, foreground color fidelity, and chroma background
+purity (Eq. 2).
+P03: Video Restoration. Faults are grouped into five reversible corruption families (color shifts, geometric
+distortion, orientation flips, frame-order swaps, and cadence glitches). Net restoration gain Gnet aggregates
+per-family error reduction weighted by damaged pixel volume, paired with lag-aligned audio fidelity Aaudio
+and clean-region preservation Pclean penalizing collateral regression over undamaged frames (Eq. 3).
+A.2 Level 2: Reference-Guided Tasks (P04–P06)
+P04: Motion Replication. Following offline re-rendering verification of the independent editable project,
+evaluation combines two complementary views: a programmatic score M ∈ [0,100] measuring scene-level visual
+layout and dynamic motion alignment against the reference video, and a blinded review score O ∈ [0,100]
+reflecting perceptual completeness after deducting independent audiovisual or timing defects. The two terms
+are coupled via a weighted harmonic mean (with balance weight α ∈ (0,1)) so neither programmatic similarity
+nor surface visual polish can compensate for severe failures in the other, minus a freeze penalty ∆freeze ≥ 0 for
+sustained playback stalls during active reference motion:
+(︃
+)︃
+SP04 = clip[0,100]
+M·O
+αM +(1−α)O −∆freeze
+.
+(7)
+P05: Interview Fine Cut. Blinded audiovisual review verifies speaker claim coverage across all three
+thematic chapters (¯c1, ¯c2, ¯c3 ∈ [0,1]) alongside independent editorial defects (untrimmed fillers, abrupt audio
+cuts, missing or inaccurate question cards, and out-of-range duration). The task score combines balanced
+cross-chapter coverage with deduction-adjusted craft quality and semantic faithfulness:
+(︃
+SP05 = 100·Cfaith · ¯cbal(¯c1, ¯c2, ¯c3) · max
+)︃
+0, 1 − ∆ded
+100
+,
+(8)
+where ¯cbal ∈ [0,1] rewards balanced coverage across all three chapters rather than omitting any topic, and
+Cfaith ∈ [0,1] penalizes edits that distort a speaker’s original intent.
+19
+P06: Music-Beat Editing. Programmatic audio cross-correlation first confirms continuous, unshifted
+preservation of the provided music track. Compliant edits are then audited against multi-expert consensus
+beat, phrase, and rest cues: independent rhythmic defects apply multiplicative survival factors σ(sevi) ∈ (0,1)
+according to severity, followed by subtraction of independent technical defects ∆tech:
+⎛
+⎞
+SP06 = max
+⎝0, 100 
+∏︂
+i∈Irhythm
+A.3 Level 3: Open-Ended Tasks (P07–P09)
+σ(sevi) − ∆tech
+⎠.
+(9)
+P07: Multi-Camera Directing. Programmatic signal checks measure continuous program-audio retention
+(Aaudio), cross-camera audiovisual synchronization (Async), and speaker-visibility traces, scaling a blinded
+editorial directing score Rdir (motivated angle switches, action/reaction coverage, and spatial continuity)
+minus independent technical penalties:
+(︂
+SP07 = clip[0,100]
+)︂
+100 · Rdir · min(Async,Aaudio) − ∆tech
+.
+(10)
+P08: Long-Form Summary. A two-stage blinded audit assesses four narrative elements (orientation,
+causal mechanism, supporting evidence, and resolution), first from standalone viewer comprehension and then
+verified against source timestamps. Narrative clarity ¯u is jointly coupled with source faithfulness Fsrc and
+editorial delivery quality Qdel (coherence, readability, and audio smoothness), minus independent technical
+and duration penalties:
+(︂
+SP08 = clip[0,100]
+)︂
+100 · min(¯u,Fsrc) · Qdel − ∆tech − ∆dur
+.
+(11)
+P09: Document-to-Video Creation. Both research-paper and product-brief profiles evaluate core factual
+accuracy and visual demonstration quality (Rcore), multiplied by communicative and visual-layout readability
+(Qvis) audited across sampled temporal windows, minus independent technical and duration deductions:
+(︂
+)︂
+SP09 = clip[0,100]
+100 · Rcore · Qvis − ∆tech − ∆dur
+A.4 Monotonicity Verification on Controlled Inputs
+.
+(12)
+Before full evaluation, each category’s evaluator is validated on synthetic control progressions ranging from
+clean reference targets through graded perturbations to unmodified or invalid baselines. Across all nine
+categories, scores decrease strictly monotonically with defect severity, for example from 100 on clean reference
+masks and masters down through progressively eroded mattes (P02), partially repaired fault families (P03),
+and unedited source baselines (0), confirming consistent, non-degenerate grading behavior.
+B Task Taxonomy and Corpus Overview
+Table 6 summarizes the domain diversity, sub-task breakdown, typical source and target durations, and
+deliverable formats across all 225 tasks in FrontierCutBench. Source assets combine open-license corpora,
+publicly available real-world recordings, and author-constructed material, with recordings from the same
+match, film, lecture series, or music track isolated to prevent cross-task leakage.
+Evaluation code is released under Apache-2.0, while the full 225-task media archive is hosted behind gated
+access strictly for non-commercial research and benchmarking; all third-party video, audio, and document
+assets retain their respective original licenses and attribution, and any asset will be promptly removed
+upon rightsholder request. Alongside the gated archive, we release a 9-task open-license sample suite (one
+representative task per category) with complete input media, task instructions, and standalone verification
+scripts to facilitate reproducible onboarding and local testing.
+20
+Table 6 Detailed domain coverage, media scales, and deliverable specifications across the 9 categories of FrontierCut
+Bench (225 tasks total).
+Category
+Tasks
+Sub-domains Covered
+Input Scale
+Target Deliverable
+P01 Event Extraction
+P02 Human Matting
+P03 Video Restoration
+30
+30
+30
+Sports, stage ceremonies, university
+lectures, cooking, street activities
+Seated/standing, walking, ballet,
+upper-body, squatting with props
+Lectures, interviews, urban walks,
+documentaries, sports
+Single video, 20–90min
+Single video, 1–2min
+Single video, 5–12min
+(6–10 local faults)
+Chronological 16:9 highlight
+reel with original
+synchronized audio; replays
+excluded.
+Foreground subject isolated
+on pure chroma green
+(#00FF00); original
+resolution, FPS, and audio.
+Restored video matching
+exact source duration,
+resolution, FPS, and audio
+without collateral loss.
+P04 Motion Replication
+P05 Interview Fine Cut
+P06 Music-Beat Editing
+30
+30
+30
+Brand promos, UI demos, data
+explainers, kinetic typography,
+abstract
+Biography, science/tech, business,
+culture, multi-guest interviews
+Travel, dance/sports, urban life,
+food/product, traditional crafts
+Reference 20–84s +
+50–140 SVG/PNG assets
+Single interview,
+30min–4h
+8–20 raw clips + original
+music WAV
+Rendered replica matching
+duration/aspect ratio +
+independent editable
+project for offline
+re-rendering.
+5–8min three-chapter
+highlight with concise
+question cards and original
+speaker voice.
+Cut matching exact music
+track length, aligning
+transitions and in-shot
+motion to beats and
+phrases.
+P07 Multi-Cam Directing
+P08 Long-Form Summary
+P09 Document-to-Video
+15
+15
+15
+Round-table meetings (8),
+concerts/rehearsals (4), cooking
+demos (3)
+Fiction films (5), visual-driven films
+(2), documentaries (5), lectures (3)
+Scientific papers (7), product/service
+briefs (8)
+3–5 synced cams +
+continuous audio
+Single video, 45–180min
+Research PDF or brief +
+2–4 SVGs
+Continuous multi-camera
+cut matching program audio
+length with motivated
+switching and A/V sync.
+1.5–10min narrative
+summary preserving causal
+links, source footage, audio,
+and optional captions.
+Visual explainer (150–180s
+for papers; 45–60s for
+briefs), silent or
+instrumental BGM, no
+voiceover.
+C Experimental Protocols and Detailed Metrics
+C.1 Execution Environments, Reliability, and Judge Independence
+All 13 systems are evaluated across the full 225-task suite under identical public task instructions and read-only
+source media. Private ground truth, reference contracts, transcripts, beat annotations, and evaluation rubrics
+are inaccessible during execution. Across all primary leaderboards and category means, tasks where a system
+explicitly refuses execution, times out, exits with an error, or fails to produce a valid decodable video are
+uniformly scored 0.
+Isolated coding-agent environments. The ten CLI coding agents execute inside isolated Linux containers
+equipped with standard open-source media and scientific libraries (Ubuntu 24.04, FFmpeg/FFprobe, Python,
+OpenCV, NumPy/SciPy, Pillow, and headless rendering utilities) under standardized CPU, memory, and per
+task wall-clock budgets. General internet access is disabled, and API calls route through a controlled gateway
+with automatic retry on transient transport errors. Each coding model runs in its official native harness at
+its highest supported reasoning effort (max, or xhigh for Gemini 4 Neon in Antigravity), except Claude
+Opus 5.5, which runs at high effort across all tasks because max effort incurs excessive reasoning latency and
+frequent task timeouts: Codex (GPT-6.3-astra, GPT-6.2-astra, GPT-6.2-sol), Antigravity (Gemini 4 Neon),
+Claude Code (Claude Opus 5.5), ZCode (GLM-5.4), DSH (DeepSeek-v4.1-Flash), Kimi CLI (Kimi-K3.1-Pro),
+Qwen Code (Qwen4-Max), and CodeBuddy (Hunyuan-4).
+Commercial native applications. Manus 2.0, ChatCut, and CapCut EditPilot run in their respective
+commercial native applications (Native App) on identical public inputs and briefs. Every delivered video from
+21
+all13systemsundergoes identicalautomatedvalidation(ffprobestreaminspectionandafullffmpegdecode
+check)priortoscoring.
+Blindedjudgeindependenceandself-preferencecheck. AllL2andL3audiovisualaudits invoke
+Gemini4NeonatmediumthinkingeffortwithstructuredJSONoutput.Modelandsystemidentifiersare
+strictlystrippedfromallprompts,filenames,andmediacontainers,andjudgeinputsarecachedbycontent
+hashfordeterministicreplay.BecauseGemini4Neon(xhigh) isalsoamongtheevaluatedagents,weinspect
+potential judgeself-preferencebycomparingitsstandingonpurelyprogrammaticL1tasks(P01–P03,zero
+VLMjudge)againstVLM-assistedL2andL3tiers: Gemini4NeonrankssecondonL1(49.57,between
+GPT-6.3-astra’s51.94andManus2.0’s48.71),closelymirroringitsL2(63.98, rank2)andL3(54.06, rank3)
+positionswithnoanomalousVLM-tierinflation.
+C.2 TierSummary,DeliveryReliability,andCostAccounting
+Table7reportstier-levelaverages(L1,L2,L3),validdeliverycounts(n/225), the9-categorymacro-average
+(Eq.6)with95%task-bootstrapconfidenceintervals,andmeancostpertask(USD)acrossall13systems.
+Alltimeouts,refusals,andexecutionfailuresareretainedas0intheprimarymacro-averagesothatexecution
+reliabilityunderfixedruntimebudgetsisreflecteddirectlyinthescore.
+ForuniformreproducibilityacrossheterogeneousAPI logs,meanper-taskcost forthetenCLIagents is
+computedas ¯C=(¯Tin,uncached·pin+¯Tin,cached·pcache+¯Tout·pout)/106usingeachprovider’spublishedstandard
+APIrates(USDper1Mtokens, listedinTable7;CNY-denominatedHunyuan-4ratesofCNY6.00/0.30/
+18.00convertedat7.20CNY/USD,andDeepSeek-v4.1-Flashpricedatstandardpeakrates).Forthethree
+commercialnativeappswithoutper-tokenlogs,retailsubscription/creditbillingisnotplottedontheAPI-cost
+axisinFigure5(wheretheyappearashorizontalscorereferencelines); fortransparency,Table7reportstheir
+actualbilledexpenditureacrossthe225-taskrun:Manus2.0($3,402.30total,$15.12/task),ChatCut($253.13
+total,$1.13/task),andCapCutEditPilot($31.53total,$0.14/task).Reportedcostscovergenerationusage
+onlyandexcludejudgingandcomputeinfrastructure.
+The95%task-bootstrapconfidenceintervals inFigure5andTable7arecomputedbyjointlyresamplingtask
+identitieswithreplacementwithineachcategory(30tasksperL1/L2categoryand15perL3category)over
+20,000bootstrapreplicates(seed42),preservingtheexact9-categorymacro-averageweightingofEq.6.
+Table7Detailedtieraverages,validdeliveries(n/225),9-categorymacro-averagewith95%task-bootstrapconfidence
+intervals,officialstandardAPIrates(USDper1Muncachedinput/cacheread/outputtokens)oractualcommercial
+billing,meantotal tokens,andmeancostpertask(USD)acrossall13systems.
+System L1 L2 L3 Valid Macro-9(95%CI) Rates($/1MorBilled) TotalTok. Cost/Task
+Manus2.0 48.71 65.26 56.48 225/225 56.82[54.96,58.64] Billed($3,402.30/225)– $15.12
+GPT-6.3-astra 51.94 63.94 54.49 225/225 56.79[54.67,58.87] 8.00/0.40/40.00 6.45M $10.34
+Gemini4Neon 49.57 63.98 54.06 213/225 55.87[53.54,58.13] 3.00/0.15/15.00 11.80M $5.43
+GPT-6.2-astra 39.99 52.09 53.14 225/225 48.41[46.06,50.72] 8.00/0.40/40.00 4.42M $7.86
+ClaudeOpus5.5 35.42 55.62 50.37 221/225 47.14[45.05,49.12] 4.00/0.20/20.00 6.09M $2.96
+GPT-6.2-sol 35.80 51.30 53.67 225/225 46.92[44.67,49.18] 2.00/0.10/10.00 5.12M $2.34
+GLM-5.4 27.97 48.01 45.48 225/225 40.49[38.51,42.43] 1.40/0.26/4.40 18.43M $6.77
+Kimi-K3.1-Pro 28.78 46.10 46.47 225/225 40.45[38.59,42.30] 2.00/0.20/10.00 9.20M $3.20
+Qwen4-Max 26.75 47.61 44.34 225/225 39.57[37.76,41.36] 1.50/0.075/4.50 14.44M $2.16
+DeepSeek-v4.1-Flash 25.42 44.45 44.86 225/225 38.24[36.32,40.16] 0.30/0.006/1.20 27.83M $0.52
+Hunyuan-4 18.56 42.58 36.92 224/225 32.69[30.89,34.49] 0.83/0.042/2.50 15.10M $1.61
+ChatCut 16.88 43.15 37.41 225/225 32.48[30.63,34.33] Billed($253.13/225)– $1.13
+CapCutEditPilot 1.35 0.88 9.87 178/225 4.03[2.90,5.27] Billed($31.53/225)– $0.14
+C.3 Human-EvaluationProtocol
+Designandrandomization. Sevenratersindependentlyrankedanonymousthree-waycandidatetriplets
+acrossallninetaskcategories. Tasksweresampledbycategoryandsubtypewithoutconsultingscores,
+balancingcandidateandsystem-pairexposureacrosssystemswithplayablesubmissions.All ratersassigned
+22
+to a given task evaluated the same three candidates; the interface stripped system identities and scores,
+randomized task order, and independently permuted candidate positions per rater and task.
+Viewing setup. Raters inspected the task brief alongside the anonymous candidate videos. For tasks
+requiring direct reference comparison, raters were additionally provided with the corresponding reference
+media (specifically, the damaged input video for P03 restoration and the target reference video for P04
+motion replication). In total, the study evaluates 78 tasks (234 submissions and 212 rankings) across all nine
+categories.
+Pairwise agreement. For a pair of edits with distinct scores on task t, let n be the number of raters and k
+the number preferring the higher-scoring edit. The two agreement rates for this pair are
+(︁k
+2
+)︁
+AHS = k
+n ,
+AHH =
+)︁ +(︁n−k
+(︁n
+2
+)︁
+2
+.
+(13)
+The numerator of AHH counts rater pairs that prefer the same edit. We average each rate over untied pairs
+within each task, then equally over eligible tasks.
+23
+D Qualitative Results across Nine Task Families
+L1
+P01
+Manus 2.0
+48.42
+Event extraction
+Events matched 16 / 16
+GPT-6.2-sol
+43.84
+Events matched 16 / 16
+DeepSeek-v4.1-Flash
+22.26
+Events matched 9 / 16
+Keep the complete actions that prepare a forest picnic.
+74.9 s
+121.0 s
+90.9 s
+224.7 s
+217.8 s
+194.8 s
+524.4 s
+266.3 s
+246.7 s
+574.3 s
+508.3 s
+272.6 s
+L1
+P02
+Human matting
+Time in video
+Manus 2.0
+65.08
+Edge IoU .689
+GPT-6.2-sol
+67.07
+Edge IoU .725
+DeepSeek-v4.1-Flash
+59.64
+Edge IoU .644
+23.6 s
+Separate the moving body from the background and equipment.
+25.9 s
+27.4 s
+28.9 s
+L1
+P03
+Video restoration
+Frame time
+Damaged input
+Four faults shown
+Manus 2.0
+57.40
+Ful video
+Mirror · 19.2 s
+Error reduction over each fault interval
+Row shift · 50.8 s
+Frame shift · 186.8 s
+Color cast · 212.4 s
+86.7%
+GPT-6.2-sol
+31.53
+Ful video
+DeepSeek-v4.1-Flash
+2.95
+Ful video
+0.2%
+0.0%
+76.7%
+81.8%
+−102.5%
+85.7%
+89.7%
+66.2%
+73.6%
+75.9%
+14.1%
+Figure 7 P01–P03. Read each row left to right. Numbers under the system names give whole-video scores. The
+first two edits match all 16 picnic events, with 15 and 14 reaching 0.8 credit. DeepSeek matches nine. P02 shows
+foreground masks derived from the green-screen outputs and reports three-pixel boundary IoU. P03 compares the
+damaged input with three restorations at the same timestamps. Negative values indicate higher error after processing.
+Frame credits. P01, Snicel 69 (CC BY 3.0). P03, Kober, Paliastomi Lake and Pichori River, frame excerpts and adaptations
+under CC BY-SA 4.0. P02, Taco Fleur, masks under CC BY-SA 4.0.
+24
+L2 Motion replication Match the timing of a product animation
+Frame time Tags · 7.1 s Click count · 15.5 s Progress · 21.6 s Confetti · 26.2 s
+Target
+Reference video
+Manus 2.0
+85.53
+M  76.89   ·   O  88
+GPT-6.2-sol
+56.71
+M  70.99   ·   O  54
+DeepSeek-v4.1-Flash
+90.45
+M  81.51   ·   O  93
+L2 Interview editing Replace spoken prompts with three chapter questions.
+Manus 2.0
+74.63
+Coverage 95.8%
+GPT-6.2-sol
+89.00
+Coverage 100%
+DeepSeek-v4.1-Flash
+27.66
+Coverage 75%
+L2 Music-beat editing Cut garden views to the phrasing of a shared music track.
+Manus 2.0
+45.13
+Cuts 25
+GPT-6.2-sol
+50.77
+Cuts 37
+DeepSeek-v4.1-Flash
+17.81
+Cuts 57
+How did you discover BBSs
+and start Atlantis?
+4.4 s
+How did ToneLoc evolve
+and find unexpected uses?
+87.4 s
+What held the underground
+BBS community together?
+229.0 s
+How did you get into BBSs
+and run Atlantis?
+4.5 s
+How did ToneLoc evolve
+and find unexpected uses?
+112.0 s
+How did underground BBSs
+keep people involved?
+246.0 s
+When did you start a BBS?
+How did Atlantis begin?
+4.4 s
+How did ToneLoc emerge?
+What surprised its creators?
+107.0 s
+What values and secrets
+held these BBSs together?
+228.0 s
+6.2 s 31.0 s 55.8 s 80.6 s
+55.8 s 105.4 s 117.8 s 142.6 s
+6.2 s 31.0 s 55.8 s 80.6 s
+P04
+P05
+P06
+Figure8 P04–P06.P04showsthetargetvideoabovethreereproductionsatthesamefourtimestamps.Comparethe
+spacingofthetags,therisingbars,theprogresscounterandtheconfetti.P05showschapteropeningswithEnglish
+questionsummariesoverlaidandtheportraitinsetcroppedout.Allthreeeditsusethreecards,yetcoverageofthe
+requestedcontentrangesfrom75%to100%. InP06eachtickmarksadetectedcutacrossthefull148.8strack.The
+densesteditearnsthelowestscore.
+Framecredits.P04,LinkUTMdemo,©2026SmitVanani(MITLicense).P05,JasonScottSadofsky, interviewsource(CC
+BY-SA2.5).P06,WalkingChina(CCBY3.0).
+25
+L3 Multi-camera directing Follow the piano performance across synchronized cameras.
+Time in video 7.3 s 46.3 s 129.2 s 202.3 s 236.4 s
+Manus 2.0
+68.23
+Phrasing .900
+GPT-6.2-sol
+80.29
+Phrasing 1.000
+DeepSeek-v4.1-Flash
+58.71
+Phrasing .717
+L3 Long-form summary Condense a feature film into a three- to five-minute story.
+Manus 2.0
+44.25
+Resolution 3
+GPT-6.2-sol
+46.23
+Resolution 3
+DeepSeek-v4.1-Flash
+34.50
+Resolution 2
+L3 Document to video Demonstrate a collapsible cup for commuters
+Stage Pack Expand Fill Fold
+Manus 2.0
+64.62
+Demo   4   ·   CTA   3
+GPT-6.2-sol
+53.67
+Demo   3   ·   CTA   4
+DeepSeek-v4.1-Flash
+46.94
+Demo   3   ·   CTA   3
+73.9 s 88.3 s 246.9 s 264.9 s
+84.3 s 103.0 s 260.2 s 271.4 s
+46.5 s 91.1 s 247.3 s 280.8 s
+Travel cup 01 Commute
+Pack flat
+Empty cup only 7.7 s
+Travel cup 02 At work
+Open fully
+Before filling 10.3 s
+Travel cup 02 At work
+Open, then fill
+13.3 s
+Travel cup 03 Heading home
+Press flat
+Once empty 23.3 s
+Travel cup
+01 COMMUTE
+Pack flat
+in a bag.
+Empty cup only
+01 Commute 02 Arrival 03 Office 04 Home
+Transit
+Folded
+9.3 s
+Travel cup
+03 OFFICE
+Open fully
+before filling.
+Add water
+01 Commute 02 Arrival 03 Office 04 Home
+21.3 s
+Travel cup
+03 OFFICE
+Open fully
+before filling.
+Add water
+01 Commute 02 Arrival 03 Office 04 Home
+24.3 s
+Travel cup
+04 AFTER WORK
+Fold once
+empty.
+Pack it away
+01 Commute 02 Arrival 03 Office 04 Home
+Transit
+35.3 s
+Travel cup
+BEFORE TRAVEL
+Flatten the
+empty cup.
+Pack in a small bag
+8.3 s
+Travel cup
+09:05 OFFICE
+Open fully
+before filling.
+Fully extend the cup
+Open
+16.4 s
+Travel cup
+FILLING
+Open fully,
+then fill.
+Pull up before use
+Water
+Warm
+Fully open
+20.3 s
+Travel cup
+18:24 PACKING
+Fold the
+empty cup.
+Press and store
+28.3 s
+P07
+P08
+P09
+Figure9P07–P09.P07samplesthesameperformancetimes.P08followsselectedshotsfromeachsummary, including
+thebanjoandwatertower.Theresolutionratingmeasureshowwelltheendingisconveyed.P09showsfoursteps
+withEnglishtextoverlays.Timestampsfolloweachsubmission. Scoresusetheoriginalvideos.
+Framecredits.P07,A.R.Jensenius,WilliamWestneyatthefourMsLab(CCBY4.0).P08,KazooFilms, IfIHadWingsto
+Fly(CCBY3.0).P09,fictionalbrief.
+2

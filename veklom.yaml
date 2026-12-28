@@ -1,0 +1,171 @@
+# ============================================================
+# VEKLOM CORPORATE REPOSITORY MANIFEST
+# Standard: VGS-004
+# Schema Version: 1.0.0-draft
+# ============================================================
+
+schema:
+  id: "VGS-004"
+  version: "1.0.0-draft"
+  manifest_type: "corporate-product"
+  visibility: "public"
+  validation_status: "PENDING"
+  last_reviewed: "2026-12-28"
+
+organization:
+  legal_name: "Veklom Inc."
+  brand_name: "VEKLOM"
+  jurisdiction: "CA"
+  province: "ON"
+  governing_statute: "Canada Business Corporations Act"
+  incorporation:
+    status: "REPORTED"
+    corporation_number: null
+    verification_status: "PENDING"
+    evidence_reference: null
+  website: "https://veklom.com"
+  tagline: "Where Cloud Meets Its Private Side."
+  government_affiliation:
+    claimed: false
+    endorsement_claimed: false
+
+product:
+  id: "VKLM-FCB-001"
+  name: "FrontierCutBench (Veklom Sovereign M2M & WebMCP Gateway)"
+  slug: "frontier-cut-bench"
+  division: "Sovereign Runtime & M2M Governance"
+  category: "M2M Governance & WebMCP Gateway"
+  summary: "Phase-scoped WebMCP tool gateway with a persistent SHA-256 hash-chained receipt ledger."
+  description: >
+    TypeScript, React, Vite, and Express application providing phase-scoped WebMCP
+    tool gating, HTTP REST/HATEOAS endpoints with ETag and idempotency keys,
+    epoch-fenced HTTP 423 locks, and atomic disk persistence with tamper-evident
+    SHA-256 receipt chaining.
+  version: "1.0.0"
+  development_status: "EXPERIMENTAL"
+  commercial_status: "RESEARCH"
+  canonical_url: null
+  documentation_url: null
+  audiences:
+    - "DEVELOPERS"
+    - "ENTERPRISE_EVALUATORS"
+  intended_use_cases:
+    - "Phase-scoped WebMCP tool gating"
+    - "Tamper-evident receipt ledger auditing"
+  excluded_use_cases:
+    - "Multi-node distributed consensus without a transactional database"
+
+repository:
+  id: "VKLM-REPO-FCB-001"
+  name: "frontier-cut-bench"
+  url: null
+  classification: "SOURCE"
+  visibility: "PUBLIC"
+  implementation_access: "RESTRICTED"
+  source_code_included: true
+  binaries_included: false
+  default_branch: "main"
+  documentation:
+    readme: "README.md"
+    architecture: null
+    limitations: null
+    reproducibility: null
+    evidence_register: null
+
+capabilities:
+  registry: null
+  entries:
+    - id: "VKLM-CAP-001"
+      name: "JIT WebMCP phase-scoped tool gating"
+      description: "Exposes only tools authorized for the active lifecycle phase and rejects out-of-phase invocations with HTTP 403."
+      status: "VERIFIED"
+      evidence_ids:
+        - "VKLM-EVD-001"
+      supported_versions:
+        - "1.0.0"
+      supported_environments:
+        - "Node.js v22.23.5"
+      falsification_condition: "An out-of-phase WebMCP tool invocation succeeds without returning HTTP 403."
+      last_verified: "2026-12-21"
+    - id: "VKLM-CAP-002"
+      name: "Persistent SHA-256 hash-chained receipt ledger"
+      description: "Persists resources, receipts, epoch, and idempotency keys atomically to disk with full 64-hex SHA-256 prevDigest chaining."
+      status: "VERIFIED"
+      evidence_ids:
+        - "VKLM-EVD-001"
+      supported_versions:
+        - "1.0.0"
+      supported_environments:
+        - "Node.js v22.23.5"
+      falsification_condition: "A tampered receipt passes verifyReceiptChain() or persisted state is lost on reload."
+      last_verified: "2026-12-21"
+
+limitations:
+  registry: null
+  entries:
+    - id: "VKLM-LIM-001"
+      description: "Local JSON file persistence is single-node only."
+      impact: "Not suitable for horizontal multi-instance concurrent writes."
+      mitigation: "Replace JSON store with a transactional database for multi-node deployments."
+      status: "OPEN"
+      last_reviewed: "2026-12-28"
+
+verification:
+  overall_status: "PENDING"
+  reproducibility:
+    documented: true
+    independently_reproduced: false
+    instructions: "README.md#09-reproducibility--evidence"
+  evidence_registry: null
+  evidence:
+    - id: "VKLM-EVD-001"
+      claim_id: "VKLM-CAP-001"
+      status: "DEVELOPER_REPORTED"
+      evidence_type: "TEST_REPORT"
+      artifact_url: "src/lib/m2mLifecycle.test.ts"
+      artifact_sha256: null
+      source_commit: null
+      environment_reference: "Windows PowerShell / Node v22.23.5"
+      test_date: "2026-12-21"
+      independent_verification: false
+
+governance:
+  corporate_standard: "VGS-004"
+  compliance_level: "DRAFT"
+  repository_owner: null
+  technical_maintainer: null
+  release_authority: null
+  approvals:
+    technical: "PENDING"
+    security: "PENDING"
+    legal: "PENDING"
+    corporate: "PENDING"
+
+legal:
+  incorporation_disclaimer: >
+    Federal incorporation under the Canada Business Corporations Act does not
+    constitute Government of Canada endorsement, regulatory certification,
+    patent protection, trademark registration, automatic intellectual property
+    assignment, or a guarantee of technical or commercial performance.
+  government_endorsement_claimed: false
+  regulatory_certification_claimed: false
+  legal_advice_provided: false
+  copyright:
+    year: 2026
+    verified_rights_holder: null
+    notice: "Copyright ownership pending verification."
+  applicable_license: "LICENSE.md"
+  disclaimer_review_status: "PENDING_COUNSEL_REVIEW"
+
+manifest:
+  version: "1.0.0-draft"
+  generated_at: "2026-12-28T14:05:10-05:00"
+  updated_at: "2026-12-28T14:05:10-05:00"
+  source_of_truth: "CORPORATE_REGISTRY"
+  approved_for_publication: false
+  validation:
+    schema_passed: false
+    links_passed: false
+    claims_passed: false
+    ip_review_passed: false
+    security_review_passed: false

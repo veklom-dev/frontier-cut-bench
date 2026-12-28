@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://veklom.com/schemas/vgs-004/veklom.schema.json",
+  "title": "VEKLOM VGS-004 Corporate Repository Manifest",
+  "type": "object",
+  "required": [
+    "schema",
+    "organization",
+    "product",
+    "repository",
+    "capabilities",
+    "limitations",
+    "verification",
+    "governance",
+    "legal",
+    "manifest"
+  ],
+  "properties": {
+    "schema": {
+      "type": "object",
+      "required": ["id", "version", "manifest_type", "visibility"],
+      "properties": {
+        "id": { "const": "VGS-004" },
+        "version": { "type": "string" },
+        "manifest_type": { "const": "corporate-product" },
+        "visibility": { "enum": ["public", "private"] }
+      }
+    },
+    "organization": {
+      "type": "object",
+      "required": ["legal_name", "brand_name", "jurisdiction", "governing_statute", "government_affiliation"],
+      "properties": {
+        "legal_name": { "const": "Veklom Inc." },
+        "brand_name": { "const": "VEKLOM" },
+        "jurisdiction": { "const": "CA" },
+        "governing_statute": { "type": "string" },
+        "government_affiliation": {
+          "type": "object",
+          "required": ["claimed", "endorsement_claimed"],
+          "properties": {
+            "claimed": { "const": false },
+            "endorsement_claimed": { "const": false }
+          }
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "required": ["id", "name", "slug", "version", "development_status", "commercial_status"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^VKLM-[A-Z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "slug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "version": { "type": "string" },
+        "development_status": {
+          "enum": ["VERIFIED", "IMPLEMENTED", "EXPERIMENTAL", "PLANNED", "RESTRICTED", "DEPRECATED"]
+        },
+        "commercial_status": {
+          "enum": ["RESEARCH", "PREVIEW", "PILOT", "AVAILABLE"]
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "required": ["entries"],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "status", "evidence_ids"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^VKLM-CAP-[0-9]+$" },
+              "name": { "type": "string" },
+              "status": {
+                "enum": ["VERIFIED", "IMPLEMENTED", "EXPERIMENTAL", "PLANNED", "RESTRICTED", "DEPRECATED"]
+              },
+              "evidence_ids": { "type": "array", "items": { "type": "string" } }
+            },
+            "allOf": [
+              {
+                "if": { "properties": { "status": { "const": "VERIFIED" } } },
+                "then": { "properties": { "evidence_ids": { "minItems": 1 } } }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+name: VGS-004 Compliance Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install validator dependencies
+        run: pip install pyyaml jsonschema
+      - name: Validate veklom.yaml against VGS-004 schema
+        run: |
+          python - <<'EOF'
+          import json, sys, yaml
+          from jsonschema import validate
+
+          with open('veklom.yaml', 'r', encoding='utf-8') as f:
+              manifest = yaml.safe_load(f)
+          with open('schemas/veklom.schema.json', 'r', encoding='utf-8') as f:
+              schema = json.load(f)
+
+          validate(instance=manifest, schema=schema)
+
+          # Enforce: every VERIFIED capability must reference an existing evidence ID
+          evidence_ids = {e['id'] for e in manifest.get('verification', {}).get('evidence', [])}
+          for cap in manifest.get('capabilities', {}).get('entries', []):
+              if cap.get('status') == 'VERIFIED':
+                  missing = [eid for eid in cap.get('evidence_ids', []) if eid not in evidence_ids]
+                  if missing:
+                      print(f"ERROR: {cap['id']} references missing evidence IDs: {missing}")
+                      sys.exit(1)
+
+          print("VGS-004 manifest validation passed.")
+          EOF
