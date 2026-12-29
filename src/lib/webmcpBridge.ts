@@ -1,4 +1,5 @@
 import type { LifecyclePhase, WebMcpToolDefinition } from './m2mShared';
+import { browserM2m, isLocalDevServer } from './staticM2mAdapter';
 
 interface NativeModelContext {
   provideContext?: (ctx: {
@@ -48,6 +49,11 @@ export function syncBrowserWebMcpContext(
   onServerSynced?: () => void
 ): WebMcpRegistrationReport {
   const invokeViaServer = async (name: string, args: Record<string, unknown> = {}) => {
+    if (!isLocalDevServer()) {
+      const data = await browserM2m.invokeTool(name, args);
+      if (onServerSynced) onServerSynced();
+      return data;
+    }
     const res = await fetch('/api/webmcp/invoke', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

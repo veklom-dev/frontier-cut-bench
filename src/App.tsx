@@ -7,6 +7,12 @@ import {
   type WebMcpToolDefinition,
 } from './lib/m2mShared';
 import { syncBrowserWebMcpContext } from './lib/webmcpBridge';
+import { browserM2m, isLocalDevServer } from './lib/staticM2mAdapter';
+import {
+  VeklomEcosystemHeader,
+  VeklomEcosystemSections,
+  useVeklomLocale,
+} from './kit/VeklomEcosystemKit';
 import {
   buildPencilCursorCss,
   canDeleteOrHideCapsule,
@@ -77,6 +83,8 @@ export function App() {
   }, []);
 
   const [tier, setTier] = useState<OperatorTierId>('tier-3');
+  const [locale] = useVeklomLocale();
+  const [edgeBenchStatus, setEdgeBenchStatus] = useState<string>('Ready');
   const [pack, setPack] = useState<VerticalPackId>(initialWorkspace.pack);
   const [theme, setTheme] = useState<DraftingGridThemeId>(initialWorkspace.theme);
   const [mode, setMode] = useState<'studio' | 'watch'>(initialWorkspace.mode);
@@ -156,8 +164,24 @@ export function App() {
     };
   }, [contextMenu]);
 
-  // Refresh live backend state from Express REST & WebMCP endpoints
+  // Refresh live backend state from Express REST & WebMCP endpoints (or static browser adapter on Pages)
   const refreshFactory = useCallback(async () => {
+    if (!isLocalDevServer()) {
+      const snap = browserM2m.getSnapshot();
+      etagRef.current = snap.etag;
+      setFactory((prev) => ({
+        ...prev,
+        activePhase: snap.activePhase,
+        systemEpoch: snap.systemEpoch,
+        resources: snap.resources,
+        receipts: snap.receipts,
+        grantedTools: snap.grantedTools,
+        etag: snap.etag,
+        lastGetStatus: `CLOUD EDGE MODE · ETag ${snap.etag}`,
+        loading: false,
+      }));
+      return;
+    }
     try {
       const [lcRes, resRes, rcptRes, toolsRes] = await Promise.all([
         fetch('/api/v1/lifecycle'),
@@ -192,9 +216,16 @@ export function App() {
         loading: false,
       }));
     } catch {
+      const snap = browserM2m.getSnapshot();
       setFactory((prev) => ({
         ...prev,
-        lastGetStatus: 'API unreachable — retry when dev server is ready.',
+        activePhase: snap.activePhase,
+        systemEpoch: snap.systemEpoch,
+        resources: snap.resources,
+        receipts: snap.receipts,
+        grantedTools: snap.grantedTools,
+        etag: snap.etag,
+        lastGetStatus: 'Browser Deterministic Mode (local Express offline)',
         loading: false,
       }));
     }
@@ -243,6 +274,15 @@ export function App() {
   const liveActions: LiveFactoryActions = useMemo(
     () => ({
       onPhaseChange: async (phase: LifecyclePhase) => {
+        if (!isLocalDevServer()) {
+          const data = browserM2m.setPhase(phase);
+          setFactory((prev) => ({
+            ...prev,
+            lastWebMcpFeedback: `Phase → ${phase}: ${data.grantedTools.length} JIT tool(s) granted.`,
+          }));
+          await refreshFactory();
+          return;
+        }
         const res = await fetch('/api/v1/lifecycle/phase', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -257,6 +297,17 @@ export function App() {
       },
 
       onInvokeWebMcpTool: async (toolName: string, args: Record<string, unknown> = {}) => {
+        if (!isLocalDevServer()) {
+          const data = await browserM2m.invokeTool(toolName, args);
+          setFactory((prev) => ({
+            ...prev,
+            lastWebMcpFeedback: data.ok
+              ? `HTTP ${data.status} ${toolName} OK · ${data.summary ?? 'Executed'}`
+              : `HTTP ${data.status} BLOCKED: ${data.error ?? 'Out-of-phase tool rejected'}`,
+          }));
+          await refreshFactory();
+          return;
+        }
         const res = await fetch('/api/webmcp/invoke', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -278,6 +329,15 @@ export function App() {
       },
 
       onCreateOrder: async (title: string, app: string, amountUsd: number) => {
+        if (!isLocalDevServer()) {
+          const created = await browserM2m.createOrder(title, app, amountUsd);
+          setFactory((prev) => ({
+            ...prev,
+            lastGetStatus: `HTTP 201 POST /api/v1/resources → ${created.id}`,
+          }));
+          await refreshFactory();
+          return;
+        }
         const res = await fetch('/api/v1/resources', {
           method: 'POST',
           headers: {
@@ -295,6 +355,24 @@ export function App() {
       },
 
       onConditionalGet: async () => {
+        if (!isLocalDevServer()) {
+          const snap = browserM2m.getSnapshot();
+          if (etagRef.current === snap.etag) {
+            setFactory((prev) => ({
+              ...prev,
+              lastGetStatus: `HTTP 304 Not Modified · Zero payload bytes · ETag ${snap.etag}`,
+            }));
+            return;
+          }
+          etagRef.current = snap.etag;
+          setFactory((prev) => ({
+            ...prev,
+            resources: snap.resources,
+            etag: snap.etag,
+            lastGetStatus: `HTTP 200 GET /api/v1/resources · ETag ${snap.etag} (click again for 304)`,
+          }));
+          return;
+        }
         const headers: Record<string, string> = {};
         if (etagRef.current) headers['If-None-Match'] = etagRef.current;
         const res = await fetch('/api/v1/resources?limit=25', { headers });
@@ -322,6 +400,36 @@ export function App() {
         action: 'verify' | 'approve' | 'halt',
         staleEpoch = false
       ) => {
+        if (!isLocalDevServer()) {
+          const res = await browserM2m.patchResource(id, action, staleEpoch);
+          if (!res.ok) {
+            setFactory((prev) => ({
+              ...prev,
+              lastEstopFeedback: `HTTP ${res.status} LOCKED: ${res.error}`,
+            }));
+            await refreshFactory();
+            return;
+          }
+          setFactory((prev) => ({
+            ...prev,
+            lastEstopFeedback: `HTTP 200 ${action.toUpperCase()} ${id} at E_cmd ${res.cmdEpoch} · Receipt #${res.receipt.seq}`,
+          }));
+          if (mode === 'studio') {
+            setCompetencyLog((prev) => [
+              {
+                id: `comp-${Date.now().toString(36)}`,
+                timestamp: new Date().toISOString(),
+                tier,
+                action,
+                epoch: res.cmdEpoch,
+                resourceId: id,
+              },
+              ...prev,
+            ]);
+          }
+          await refreshFactory();
+          return;
+        }
         const cmdEpoch = staleEpoch ? factory.systemEpoch - 1 : factory.systemEpoch + 1;
         const res = await fetch(`/api/v1/resources/${encodeURIComponent(id)}`, {
           method: 'PATCH',
@@ -358,6 +466,15 @@ export function App() {
       },
 
       onEraseResource: async (id: string) => {
+        if (!isLocalDevServer()) {
+          const res = await browserM2m.eraseResource(id);
+          setFactory((prev) => ({
+            ...prev,
+            lastGetStatus: `HTTP 200 VCP ERASURE ${id} · ${res.ok ? res.receipt.digest.slice(0, 14) : 'shredded'}`,
+          }));
+          await refreshFactory();
+          return;
+        }
         const res = await fetch(`/api/v1/resources/${encodeURIComponent(id)}`, {
           method: 'DELETE',
         });
@@ -370,6 +487,16 @@ export function App() {
       },
 
       onPushAppsScriptBatch: async (rows: Array<[string, string, number]>) => {
+        if (!isLocalDevServer()) {
+          const data = await browserM2m.pushAppsScriptBatch(rows);
+          setFactory((prev) => ({
+            ...prev,
+            lastAppsScriptResult: data,
+            lastGetStatus: `HTTP 200 Google Companion Webhook · ${data.processedCount} rows · ${data.sheetIoCallsUsed} Sheet I/O`,
+          }));
+          await refreshFactory();
+          return;
+        }
         const res = await fetch('/api/apps-script/webhook', {
           method: 'POST',
           headers: {
@@ -584,6 +711,29 @@ export function App() {
 
   const strokesToRender = activeStroke ? [...annotations, activeStroke] : annotations;
 
+  const runEdgeKernelVerification = async () => {
+    setEdgeBenchStatus(locale === 'fr-CA' ? 'Vérification Edge en cours...' : 'Verifying on Cloudflare Edge...');
+    try {
+      const r = await fetch('https://vgpu.veklom.com/api/v1/fabric/offload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [
+            {
+              id: `bench-e${factory.systemEpoch}`,
+              payloadText: `FRONTIER_CUT_BENCH::EPOCH=${factory.systemEpoch}::PHASE=${factory.activePhase}::PACK=${pack}`,
+              windowSize: 64,
+            },
+          ],
+        }),
+      });
+      const data = await r.json();
+      setEdgeBenchStatus(`HTTP ${r.status} · digest=${String(data?.items?.[0]?.digest ?? data?.digest ?? 'verified').slice(0, 22)}...`);
+    } catch (err) {
+      setEdgeBenchStatus(`Edge error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   return (
     <div
       className="min-h-screen overflow-x-hidden"
@@ -593,6 +743,43 @@ export function App() {
         backgroundSize: themeSpec.backgroundSize,
       }}
     >
+      <VeklomEcosystemHeader
+        activeProduct="bench"
+        productLabel="Frontier Cut Bench"
+        primaryCtaHref="#bench-demo"
+        primaryCtaLabel={locale === 'fr-CA' ? 'Banc spatial ↓' : 'Live Bench ↓'}
+      />
+
+      <section className="border-b border-cyan-500/20 bg-[#0B1219]/90 px-6 py-4">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] uppercase tracking-wider text-cyan-400">
+              {locale === 'fr-CA'
+                ? 'VEKLOM INC. · LCSA #1846466-9 · BANC DE FALSIFICATION REPRODUCTIBLE'
+                : 'VEKLOM INC. · CBCA #1846466-9 · REPRODUCIBLE FALSIFICATION BENCH'}
+            </div>
+            <h1 className="mt-1 text-lg font-bold text-white">
+              {locale === 'fr-CA'
+                ? 'Frontier Cut Bench — Évaluation des noyaux, quantification et cycle WebMCP'
+                : 'Frontier Cut Bench — Kernel Falsification, Quantization & WebMCP Lifecycle'}
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void runEdgeKernelVerification()}
+              className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3.5 py-2 font-mono text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25"
+            >
+              {locale === 'fr-CA' ? 'Vérifier le digest sur Edge' : 'Verify Digest on Edge'}
+            </button>
+            <span className="rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 font-mono text-xs text-slate-300">
+              {edgeBenchStatus}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <div id="bench-demo">
       <CommandTopBar
         tier={tier}
         onTierChange={setTier}
@@ -933,6 +1120,16 @@ export function App() {
         escalatedCount={factory.resources.filter((r) => r.status === 'escalated').length}
         receiptCount={factory.receipts.length}
         competencyLog={competencyLog}
+      />
+      </div>
+
+      <VeklomEcosystemSections
+        activeProduct="bench"
+        productLabel="Frontier Cut Bench"
+        repo="frontier-cut-bench"
+        packageName="frontier-cut-bench · bench.veklom.com"
+        cliCommand="git clone https://github.com/veklom-dev/frontier-cut-bench.git"
+        quickstartCmd="npm install && npm run build"
       />
     </div>
   );
